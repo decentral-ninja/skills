@@ -1,0 +1,90 @@
+# decentral.ninja (DCN) skills
+
+Agent skills for working on [decentral.ninja](https://github.com/decentral-ninja/website) with AI: smaller, cheaper context, usable by weaker models. Hand written, checked against the code.
+
+**New here, human or agent? Start with [`AGENTS.md`](AGENTS.md)**: the MUST rules, event driven first, trust, the kinds of skills, how to run and test. Then `dcn-core`, which has the component index (tag → file → skill) and the architecture.
+
+## Developer skills: the DCN code
+
+| Skill | Covers |
+|---|---|
+| `dcn-core` | Component index, architecture, naming, Environment, persistent data, service worker, events by category |
+| `dcn-boot-fetch` | `c-fetch-html`, `c-fetch-css`, `c-fetch-modules`, `c-storage` |
+| `dcn-crypto-keys` | `c-crypto`, `c-keys` |
+| `dcn-files` | `c-ipfs`, `c-webtorrent`, `v-webtorrent`, upload → view flow |
+| `dcn-router-pages` | `c-router`, pages |
+| `dcn-yjs` | `c-event-driven-yjs` |
+| `dcn-users` | `c-users` and its views |
+| `dcn-notifications` | `c-notifications` and its views |
+| `dcn-providers` | `c-providers`, provider servers (y-websocket, y-webrtc, trystero), their views |
+| `dcn-rooms` | `c-rooms` and its views |
+| `dcn-chat` | `c-chat`, `m-chat`, messages, input, dialogs, key request / answer flow |
+| `dcn-layout` | header, body, footer and the shared layout components |
+
+## User skills: what a user can do, by event (Playwright, tested)
+
+`dcn-playwright` is their base: browser, rooms, local servers for tests, and the rules for writing one.
+
+| Skill | Does |
+|---|---|
+| `dcn-user-send-message` | Send a message or a reply |
+| `dcn-user-read-messages` | Read the room's messages decrypted; wait for one |
+| `dcn-user-watch-messages` | Get each new message once |
+| `dcn-user-delete-message` | Delete an own message |
+| `dcn-user-upload-files` | Upload files (encrypted or plain) with a message |
+| `dcn-user-file-actions` | Pin, pause, resume, unpin, delete, restore a file |
+| `dcn-user-set-nickname` | Set the own nickname |
+| `dcn-user-enter-room` | Go to a room by name or share link |
+| `dcn-user-share-room` | A room's share link; post it |
+| `dcn-user-share-message` | A message's share link |
+| `dcn-user-take-snapshot` | Snapshot the room (magnet + cid in the URL) |
+| `dcn-user-set-room-aka` | Set or clear a room's aka name |
+| `dcn-user-delete-room` | Delete a visited room |
+| `dcn-user-mute-notifications` | Mute / unmute a room or a provider |
+| `dcn-user-change-providers` | Connect, disconnect or set the providers |
+| `dcn-user-share-provider` | Post a provider into the chat |
+| `dcn-user-generate-key` | Generate a key, optionally as room default |
+| `dcn-user-set-default-key` | Change or unset the room's default key |
+| `dcn-user-rename-key` | Rename a key (private / public name) |
+| `dcn-user-delete-key` | Delete a key |
+| `dcn-user-request-key` | Request the key of an encrypted message |
+| `dcn-user-answer-key-request` | Answer a key request |
+| `dcn-user-download-key` | Save a key file (to give away, or the backup) |
+| `dcn-user-upload-key` | Load a key file |
+| `dcn-user-qr-code` | QR code of a link |
+
+### Agent skills
+
+Agent state and coordination in own `agent-` Yjs types, synced to every room member. They guard c-chat / c-users (sacred).
+
+| Skill | Does |
+|---|---|
+| `dcn-agent-doc` | Own Map / Array / Text: read, write, encrypt values, wait and watch for changes |
+| `dcn-agent-api` | Nested Map / Array / Text inside an own type (one Map per task, a log per agent) |
+
+## Workflow skills
+
+Chains of user skills, event driven, each step gated by the triggering key's role.
+
+| Skill | Does |
+|---|---|
+| `dcn-workflow-agent-room` | An agent as the human's interface in DCN rooms: answer, progress message, permission approval from the chat, key offers and windows, several rooms, room open / close by key permission |
+
+## Layout
+
+```
+<skill>/SKILL.md              frontmatter (name, description with trigger words) + short overview
+<skill>/references/<tag>.md   developer skills: full component reference (header table, attributes, Listens to, Dispatches on its own)
+<skill>/scripts/<action>.mjs  user skills: <action>InDcn (runs in the page) + the Playwright wrapper
+<skill>/tests/<action>.test.mjs  user skills: the test
+```
+
+Every reference uses the same layout (see `dcn-core`: Section layout).
+
+## Files
+
+- `AGENTS.md`: onboarding, start here.
+- `GLOSSARY.md`: names (Weedshaker, Bob) and DCN terms.
+- `probes/`: one-off checks the docs cite (`probes/README.md`).
+- `mismatch-diffs.md`, `notifications-review.md`, `xss-todo.md`: reviews and fix diffs (developer knowledge: what was found, how it was proven and fixed).
+- `maintenance.md`: recurring checks (XSS, escaping, `CSS.escape`, render guards), with the learnings and a pick-up block.

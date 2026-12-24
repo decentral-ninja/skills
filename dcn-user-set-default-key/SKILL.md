@@ -1,0 +1,28 @@
+---
+name: dcn-user-set-default-key
+description: Change or unset the default key of a decentral.ninja (DCN) room as a user (the key new messages and uploads are encrypted with), by dispatching `yjs-set-active-room-default-key` like chat-m-keys-dialog. Use when a script, test or agent should switch encryption on, off or to another key.
+---
+
+# Set the room's default key
+
+| | |
+|---|---|
+| Dispatch | `yjs-get-key` { epoch } (the user must hold it), then `yjs-set-active-room-default-key` { epoch, dispatch: true, resolve } on `chat-m-keys-dialog` (`molecules/dialogs/KeysDialog.js:148`; `controllers/Keys.js:130`) |
+| Listen | reads back with `yjs-get-active-room-default-key` |
+| Result | `{ epoch }`; `null` = no default key (messages go out unencrypted) |
+| Runtimes | Playwright: yes. Iframe: planned (todo 8b), with user confirmation |
+
+## Example (Playwright)
+
+```js
+import { setDefaultKey } from './scripts/set-default-key.mjs'
+
+await setDefaultKey(page, epoch) // encrypt with this key
+await setDefaultKey(page, '')    // unencrypted
+```
+
+## Notes
+
+- `dispatch: true` keeps the `yjs-default-key` broadcast for the other views (c-keys `respond` only resolves without it, `Keys.js:279`).
+- One message can still pick its own key: `dcn-user-send-message` `encrypt` / `noDefaultEncryption`.
+- Test: `tests/set-default-key.test.mjs`.

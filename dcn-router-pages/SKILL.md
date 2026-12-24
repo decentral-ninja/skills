@@ -1,0 +1,25 @@
+---
+name: dcn-router-pages
+description: decentral.ninja (DCN) routing and pages. c-router (mode="search", ?page=/chat&room=…, routes attribute, Route fields, createNew per room, resume, route and pre-route events, Environment.activeRoute) and the pages p-index, p-chat, p-how, p-decentralization, p-encryption, p-privacy (Index mixin). Use for navigation, URLs, adding a page, or opening a chat room in DCN.
+metadata:
+  dcn-version: 2.5.14
+---
+
+# DCN router and pages
+
+| Tag | Where | Does | Reference |
+|---|---|---|---|
+| `c-router` | `index.html`, innermost root controller | Imports and renders the page for the URL | `references/c-router.md` |
+| `p-*` | only child of `c-router` | Pages; `p-chat` is the app, one instance per `room` | `references/pages.md` |
+
+Key facts:
+
+- URLs: `?page=/chat&room=<room>&websocket-url=…&webrtc-url=…`. Navigate with `<a href="?page=/how" route>` or `history.pushState` (wrapped by the router).
+- `pre-route` sets `Environment.activeRoute`, which becomes `globalEventTarget` for components inside that page (see `dcn-core`: Listener targets).
+- `p-chat` wraps the chat controllers: `c-event-driven-yjs > c-keys > c-notifications > c-providers > c-users > c-rooms > c-chat`.
+
+## Further docs
+
+- Source repo: https://github.com/Weedshaker/event-driven-web-components-router
+- History API (`pushState`, `popstate`): https://developer.mozilla.org/en-US/docs/Web/API/History_API
+- View Transitions API: https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API

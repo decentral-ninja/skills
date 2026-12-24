@@ -1,0 +1,33 @@
+---
+name: dcn-providers
+description: decentral.ninja (DCN) providers of a room (websocket / WebRTC servers). c-providers (yjs-providers-data and yjs-providers-change events with getData → allProviders / providers per provider name and URL, getCompleteProviders with status and origins per hostname, getSessionProvidersByStatus, pingProvider, getWebsocketInfo /get-info, providerFallbacks, yjs-get-providers-event-detail, yjs-merge-unique-active-room). Provider servers: y-websocket fork (/get-info, keep-alive, /subscribe, /get-notifications, env variables), y-webrtc signaling fork, webrtc-trystero over Nostr relays. Use for provider lists, which server is connected or reachable, provider status, or running / talking to the provider servers in DCN.
+metadata:
+  dcn-version: 2.5.14
+---
+
+# DCN providers: c-providers
+
+| Tag | Where | Does | Reference |
+|---|---|---|---|
+| `c-providers` | `p-chat` | Turns every `yjs-users` event into `yjs-providers-data`: the providers of the room, seen from the users' `connectedUsers` | `references/c-providers.md` |
+| `chat-m-providers` | header (`p-chat`) | Providers icon with counter and the providers dialog: graph, one card per host, manual URL input, performance check | `references/chat-m-providers.md` |
+| `chat-m-provider` | `chat-m-providers` | A provider card: state, `/get-info` answer, fallbacks, origins, notifications, URL / keep-alive editor, connect / disconnect | `references/chat-m-provider.md` |
+| `chat-a-provider-name` | connected users, fallbacks, shared provider messages | Provider link with avatar, connected mark; click → `provider-dialog-show-event` | `references/chat-a-provider-name.md` |
+
+Key facts:
+
+- Listen to `yjs-providers-data` (on `globalEventTarget` / `document.body`), then `await detail.getData()` (cached once per event).
+- A provider key in the CRDT and in room storage is `<provider name><><url>` (separator `'<>'` from `Users.js`); webrtc URLs are one string, joined with `,`.
+- `getCompleteProviders()` groups by **hostname** and merges every source (CRDT, rooms, notifications settings, `Environment`, current session), sorted by status.
+- Servers: websocket = y-websocket fork (doc sync + HTTP `/get-info`, notifications; `?keep-alive=` decides how long a room lives), webrtc = y-webrtc signaling fork (topic relay only), `webrtc-trystero` = no server, Nostr relays. See `references/c-providers.md`: Provider servers.
+- Reads users from `c-users` (see `dcn-users`), current providers from `c-event-driven-yjs` (see `dcn-yjs`), writes to the active room in `c-rooms` (`dcn-rooms`).
+
+## Further docs
+
+- Source repo: https://github.com/Weedshaker/event-driven-web-components-yjs
+- y-websocket: https://github.com/yjs/y-websocket, fork (server): https://github.com/Weedshaker/y-websocket
+- y-webrtc: https://github.com/yjs/y-webrtc, fork (signaling server): https://github.com/decentral-ninja/y-webrtc
+- y-webrtc-trystero: https://github.com/WinstonFassett/y-webrtc-trystero, Trystero: https://github.com/dmotz/trystero
+- `fetch`: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
+- `HTMLImageElement` (ping by image load): https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement
+- `URL` (`hostname`, `origin`): https://developer.mozilla.org/en-US/docs/Web/API/URL

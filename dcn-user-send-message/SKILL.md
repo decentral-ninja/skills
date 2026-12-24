@@ -1,0 +1,40 @@
+---
+name: dcn-user-send-message
+description: Send a chat message in decentral.ninja (DCN) as a user, by dispatching `chat-add` on `chat-a-input` and waiting for the own message in `yjs-chat-update`. Plain, with the room's default key or with a chosen key. Use when a script, test or agent should post into a DCN room.
+---
+
+# Send a message
+
+A user skill: it only dispatches the event the send button dispatches and listens to the answer (`dcn-core`: events.md, category `user`). No CRDT writes, no controller calls.
+
+| | |
+|---|---|
+| Dispatch | `chat-add` on `chat-a-input` (`chat/es/components/atoms/Input.js:19`), `detail: { input: { value: text }, replyToTextObj }` plus an optional key choice |
+| Listen | `yjs-chat-update` on the `globalEventTarget` (`self.Environment.activeRoute \|\| document.body`), from `c-chat` (`controllers/Chat.js:284`); `getAdded()` holds the new `TextObj`s |
+| Result | `{ timestamp, uid, encrypted, keyEpoch }` of the own message (`isSelf`) |
+| Reply | `replyTo: { timestamp, uid }` of the message to answer (e.g. from `dcn-user-read-messages`) |
+| Key choice | nothing: the room's default key (none in a new room = plain); `encrypt: '<epoch>'` or `key: { epoch }`: that key; `noDefaultEncryption: true`: plain. See `dcn-chat` → `references/c-chat.md`: Encryption |
+| `noDeleteAnimation: true` | Removed at once when deleted, no 3 s delete animation (`controllers/Chat.js:148` sets it on the TextObj, `molecules/Chat.js:135` removes it right away). For messages that get replaced, e.g. an agent's progress message |
+| `sendNotifications: false` | No push notification for this message (the websocket server `utils.js:217` and `NotificationServiceWorker.js:116` skip it). `controllers/Chat.js:149` sets it on the TextObj, default `true` at `:83`. For an agent's progress message: only the answer should notify |
+| Runtimes | Playwright: yes. Iframe (message channel): planned (todo 8b) |
+
+## Example (Playwright)
+
+```js
+import { launch, openRoom } from '../dcn-playwright/scripts/dcn.mjs'
+import { sendMessage } from './scripts/send-message.mjs'
+
+const browser = await launch()
+const { page } = await openRoom(browser, { room: 'chat-my-room' })
+const { timestamp, encrypted } = await sendMessage(page, 'hello DCN')
+// the message element: m-chat chat-m-message[timestamp="t_<timestamp>"]
+await browser.close()
+```
+
+`sendMessageInDcn(input, options)` in `scripts/send-message.mjs` is the part that runs inside DCN; `sendMessage(page, text, options)` hands it to Playwright. Keep the page open until other users got the message (it syncs through the room's providers).
+
+## Notes
+
+- An empty text is not sent: `c-chat` ignores it, so the skill rejects right away.
+- Wait for the room first: `openRoom` waits for `yjs-load="true"` and `chat-a-input`. A `chat-add` before `c-chat` listens is lost (the skill then rejects after `timeout`, default 30 s).
+- Test: `tests/send-message.test.mjs` (alice sends and replies, bob renders both with alice's `uid`; an empty text rejects). Local run: `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-send-message/tests/send-message.test.mjs`.

@@ -1,0 +1,41 @@
+---
+name: dcn-user-upload-files
+description: Share files in a decentral.ninja (DCN) room as a user (WebTorrent + IPFS), encrypted with the room's default key or a chosen key, or plain, like chat-m-upload-dialog (`chat-input-upload` on chat-a-input), and send the magnet link as a message. Use when a script, test or agent should share a file.
+---
+
+# Upload files
+
+| | |
+|---|---|
+| Dispatch | `chat-input-upload` { files, encrypt, text, send, pause, webtorrentTrackers, ipfsTrackers, resolve, callback } on `chat-a-input` (`molecules/dialogs/UploadDialog.js:142`; `atoms/Input.js:70` → `uploadFiles` `:567`) |
+| Listen | `resolve`: the magnet link + text; `callback`: upload states; with `send`: `yjs-chat-update` holds the own message |
+| Result | `{ magnet, infoHash, cid, keyEpoch, timestamp, states }`; `timestamp` `null` without `send` |
+| Options | `encrypt` (default `true`: the room's default key, none = plain; `false`: plain; `'<epoch>'`: that key), `text`, `send` (default `true`), `pause`, `webtorrentTrackers`, `ipfsTrackers`, `timeout` (default 120 s) |
+| Runtimes | Playwright: yes (files as `{ name, type, content }`, sent as base64). Iframe: planned (todo 8b) |
+
+## Example (Playwright)
+
+```js
+import { readFile } from 'node:fs/promises'
+import { uploadFiles } from './scripts/upload-files.mjs'
+
+const { infoHash, keyEpoch } = await uploadFiles(page, [
+  { name: 'photo.png', type: 'image/png', content: await readFile('photo.png') }
+], { text: 'the photo' })
+// keep the page open: it seeds until others have the file
+```
+
+## Encryption
+
+- File content and file name use the upload's key (`keyEpoch`, in the magnet as `key-epoch` + `iv`). The message with the magnet is sent like a typed one (`atoms/Input.js:717`, `:720`), so its text uses the room's default key.
+- `encrypt: true` with a default key: both use the same key. Someone without it gets the message encrypted: no magnet, no file view, until a key request (`dcn-user-request-key`).
+- `encrypt: '<epoch>'` other than the default key (or no default key): the message is readable, the file view shows "request key" (`waitFileDone` → `needsKey`, `dcn-user-file-actions`).
+
+## Notes
+
+- The uploader must stay online until a peer or an IPFS gateway has the file.
+- Without a reachable IPFS gateway the file goes over WebTorrent only (`cid` may still be set, computed locally). Unreachable gateways cause DCN page errors (`dcn-files` c-ipfs.md: Mismatches).
+- The magnet is written into the user's textarea before sending (`Input.js:717`): text the user typed there goes out with it.
+- Several bigger files (e.g. 3 × 2 MB PDFs): the uploader's torrent can get destroyed while it loads (`dcn-chat` chat-a-input.md: Mismatches). Small files and single files are not affected.
+- Test: `tests/upload-files.test.mjs` (local tracker: plain upload of two files, bob downloads and renders the image; encrypted with alice's default key: alice renders it, bob can't read the message and gets no file view; no default key, file encrypted with a chosen key: bob reads the message, his file view needs the key).
+- Test: `tests/multi-file.test.mjs` (local tracker, one room per case, bob has alice's key file: multiple plain PDFs, single encrypted PDF, multiple encrypted images, multiple encrypted PDFs; checks every file at bob: PDF size + `%PDF-` head from the view's blob, images decode). Both multi-PDF cases fail until the chat-a-input fix is in DCN; with the fix loaded by `DCN_OVERRIDES` 4 of 4 pass. Test files: `tests/files.mjs` (`pdfFile`, `pngFile` of a chosen size).

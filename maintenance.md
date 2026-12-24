@@ -1,0 +1,90 @@
+# Maintenance: recurring checks
+
+Checks to repeat on a schedule, not one-off tasks. Asked by Weedshaker 2026-12-17.
+
+Why repeat them:
+- New code lands in the website and in the submodules.
+- New XSS and robustness attack surfaces show up, and AI models keep getting better at finding them, for attackers and for us. Every run should use the newest techniques we know of. Before a run, look for new browser and sanitizer bypasses (Trusted Types, `Sanitizer` / `Document.parseHTML`, mXSS, DOM clobbering, CSS injection) and add probe cases for them.
+
+When: after a bigger merge or a submodule bump, after a new browser release that changes the Sanitizer or Trusted Types, and at least once a quarter. Log every run in `worklog.md` (date, commits checked, results) and set **Last run** below.
+
+## Pick up (next session)
+
+> Agent, pick up:
+> 1. Pull the website and the submodules (see `todo.md` Setup), and note the commits.
+> 2. Find the code that changed since the last run: `git log --since=<last run>` per repo. Check the new code first, then run the full lists below.
+> 3. Run each task. Prove every suspect with a Playwright probe in Chromium **and** Firefox, and in native **and** regex policy mode where it matters. Probes use `chromium.launch({ channel: 'chromium' })`, because the headless shell crashes the tab on `chat-add`.
+> 4. Report findings to the maintainer with `file:line` and a minimal `-` / `+` diff, add them to `mismatch-diffs.md`, and update the affected docs (Escaping, Render guards, Mismatches).
+
+Last run: 2026-12-17 (3d, chat `bf9cb3a`, yjs `64a4c1f`). Nothing open from that run.
+
+## Tasks
+
+| # | Task | Tool / probe | Reference |
+|---|---|---|---|
+| M1 | HTML sink sweep (XSS): every `${…}` in markup, `innerHTML`, `insertAdjacentHTML`, `outerHTML`, `this.html` | `probes/html-sink-scan.mjs [--unescaped] [--out=file] <dirs>` | `todo.md` 3d tables, `xss-todo.md` |
+| M2 | `<template>` transport: every interpolation escaped in full | `grep -rnE "<template[^>]*>.\{" src/es --include=*.js`, plus multi-line templates; `probes/xss-roundtrip.mjs` | `xss-todo.md`, `dcn-core` Templates and escaping |
+| M3 | URL sinks: `href`, `src`, iframe, `setAttribute` with peer URLs, and scheme checks | M1 output + grep `href=\|src=` | `JitsiDialog` `isAllowedSrc` |
+| M4 | Selectors from runtime values (`querySelector`, `matches`, `closest`) | `probes/css-escape-scan.mjs <dir>` | `todo.md` 3d0 |
+| M5 | Render-breaking guards: peer data that can make a render throw | grep `JSON.parse`, `new URL`, `.split(`, `.reduce(`, `.forEach(`, `classList.add` | `todo.md` 3d render table |
+| M6 | Trusted Types policy: all copies the same, new bypasses tested | `xss-test.mjs native` / `regex`, `message-attr-check.mjs` | `src/es/Environment.js:114`, `xss-todo.md` Fix 2 |
+| M7 | `escapeHTML` copies have not drifted (prototypes, toolbox, webtorrent's prototypes) | diff the three files | `todo.md` 3d Known |
+| M8 | Re-run the existing probes against the current code | `probes/*-check.mjs` | each doc's probe line |
+| M9 | y-websocket servers (Heroku `the-decentral-web` and the other default providers): all on the newest y-websocket commit, Node pin still supported, redeploy for Node security patches, the dependency chain still loads on the next Node | `/get-info` `version` per provider (once added, see Future updates), Heroku build log (`Resolving node version`), Dashboard → View logs after a restart | Future updates below |
+| M10 | Bundled libraries (Yjs, y-indexeddb, FingerprintJS, WebTorrent fork, Kubo RPC / IPFS helpers, wormhole-crypto, qrcode): known CVEs, outdated versions | compare with the upstream releases / GitHub advisories | `dcn-core` → Bundled libraries |
+
+## Future updates (y-websocket server)
+
+- **Node 26 for y-websocket (required before 2028-04-30, the end of Node 24 support).**
+  - **Why:** Heroku's default became Node 26, and the server crashed on start (H10, 2026-12-17). Node 26 no longer has `SlowBuffer`, and `buffer-equal-constant-time` 1.0.1 reads `SlowBuffer.prototype` when it loads. It comes in through `web-push` 3.6.5 → `jws` 4.0.0 → `jwa` 2.0.0, loaded at `bin/utils.js:28`. Fixed for now with `"engines": { "node": "24.x" }` in y-websocket `package.json`.
+  - **To do:** find a `web-push` (or `jws` / `jwa`) version that no longer uses `buffer-equal-constant-time`, update `package-lock.json`, and test locally on Node 26: `node ./bin/server.js` starts, and a subscribe plus one push works. Then set `engines.node` to `26.x` and deploy.
+- **Version in `/get-info` (Weedshaker 2026-12-22).**
+  - **Why:** nobody can tell from outside which code a provider runs. Example: Chrome shows "Update available" for the user's own messages because at least one server still runs y-websocket older than `54cfcf5` (no sender uid filter, `dcn-notifications` c-notifications.md: Mismatches). Checking it today means a test write to `/subscribe`.
+  - **To do:** add `version` to the `/get-info` answer (`bin/server.js`): the git commit or `package.json` version, plus `node: process.version`. On Heroku the commit is in `SOURCE_VERSION` at build time (or `HEROKU_BUILD_COMMIT` with runtime dyno metadata). Show it in `chat-m-provider` next to the load, and let M9 compare every default provider against the newest y-websocket commit. Document the field in `dcn-providers` c-providers.md (`/get-info` fields).
+- **Node 24 security patches:** `24.x` resolves to the newest 24 release on every build, but a running dyno keeps its Node until the next deploy. Redeploy after Node security releases (at least once a quarter, together with this maintenance run).
+
+Scan over: website `src/es` (components, `Environment.js`, `Helpers.js`), chat, yjs, the webtorrent views and controllers, router, prototypes, and the toolbox `wct-*` components DCN uses. Skip `node_modules`, minified files, and the `default-` demo folders.
+
+## Learnings (from 0, 2k, 3d0, 3d)
+
+Sources of untrusted data, most dangerous first:
+1. Peer data from the CRDT or awareness: messages, user fields (`uid`, nickname, `locationOrigin`, `connectedUsers`), keys (epoch, names), provider names and URLs.
+2. Answers from provider servers, such as `/get-info` fallbacks, which get persisted into the room through `merge-unique-active-room`, and fetched notifications.
+3. The URL: `?room=` is raw from `EventDrivenYjs.js:293`, plus the hash `#t_…` and magnet params.
+4. Local storage and the user's own input.
+5. Constants.
+
+Data written straight into the Y.Map never passes an input field or a validator, so the probes write poison entries the same way: the `yjs-doc` event with `getMap`.
+
+Escaping rules:
+- `<template>` JSON transport: escape in full (`escapeHTML(JSON.stringify(…))`) when the HTML string is written. The `</template>` breakout happens while that string is parsed, so escaping after `JSON.parse` is too late. Escape once, at the inner template. Keep the raw value wherever it's compared with `textContent`.
+- Output encoding at every sink. Use the full `escapeHTML` in attributes. The light `escapeHTML(str, true)` (`<` and `>` only) is fine for element content, but not inside attribute values.
+- Watch the quote type: a `'`-quoted attribute needs `'` escaped (`uid='${…}'` was a hole). Validators must exclude the quote that's used (the epoch regex `^[\w{}":,-]+$` allows `"`, so `epoch='…'` is safe and `epoch="…"` would not be).
+- `getAttribute` returns the decoded value. If it goes back into an HTML string, escape it again, or make sure a validator covers it. Examples: `KeyName.js:35` is covered by the epoch regex; `UploadDialog.js:497` is URI-encoded first; `wct-input` `aria-label` only gets constants from DCN.
+- Never escape a value that's set with `textContent` or `setAttribute`: the entities would show up as text (`KeyName.js:190`).
+- Regexes that pull URLs out of text must stop at quotes and whitespace (`Message.js:682`, `:697`), or the match leaks into the attribute.
+- Prototype slots that don't escape (`SetStringDialog` prepend / append) are the caller's job.
+- `escapeHTML` isn't available inside web worker functions (`Message.processText`), so escape before passing data in.
+
+The Trusted Types policy is only the safety net, not the protection:
+- It drops `on*`, `srcdoc`, and `javascript:` / `data:` URLs, but keeps `style`, other attributes, and markup without script (fake UI, links). That still counts as a finding.
+- The regex path (browsers without `Document.parseHTML`) is weaker: before Fix 2 it missed `srcdoc` inside quoted values. Always test both modes.
+- Browsers without Trusted Types run no policy at all, so raw `.innerHTML` is unprotected there.
+
+Selectors:
+- Build selectors with `CSS.escape` (`[attr='${CSS.escape(v)}']`, `#${CSS.escape(id)}`).
+- A peer hostname passes `new URL()` with `'`, `(`, `{`, `"` or `[::1]`, so `p_` + hostname is no valid ident.
+- A selector that throws inside a `reduce` kills the whole list. A `try` that silently skips hides the problem.
+
+Robustness and render guards:
+- Never trust the shape of peer data. Use an `Array.isArray` check before `.reduce` / `.forEach` / `.find`, `?.` on optional fields, and a type check before string methods.
+- Put `JSON.parse` / `new URL` in a `try` or behind a helper (`parseEpoch`, website `src/es/Helpers.js:50`).
+- One throw in shared code hurts every consumer: yjs `Users.js` `getData` runs in a worker, and an uncaught throw there means it never settles, so every `yjs-users` listener in the room went silent.
+- In each finding, say what stops rendering (a card, a list, a dialog, the whole room) and how long it lasts (persisted in the CRDT means until someone cleans up the entry).
+- Validate early where possible: `Chat.isValidTextObj` (finite timestamp, uid regex), the epoch regex in yjs `#setKey`, and the key-answer whitelist (`chat-keys-accept-from`).
+
+Probing:
+- Probe a suspect before you report it.
+- Test the baseline (old commit or unfixed code) and the fix, in Chromium and Firefox. Revert local test edits afterwards.
+- WebKit is worth a run for layout or scroll code. Reading rects synchronously in a scroll handler breaks its native `overflow-anchor`.
+- Probes live in `probes/` (see `probes/README.md`). Start the dev server in the website repo with `npm run serve` (port 4200).

@@ -1,0 +1,6 @@
+node_modules/
+test-results/
+*.log
+# personal working logs, not published in their current form (cleaned copies later)
+todo.md
+worklog.md
