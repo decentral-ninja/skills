@@ -65,6 +65,7 @@ Rules for writing user skills: `dcn-playwright` → Rules.
 ## 5. Find your way, run, test
 
 - **Where is what:** `dcn-core` has the component index (tag → file → skill) and the architecture. Then the component's skill.
+- **Get the skills:** `git clone https://github.com/decentral-ninja/skills`, then `npm install` in it.
 - **Run DCN locally:** website repo (<https://github.com/decentral-ninja/website>), `npm run serve` → <http://localhost:4200>.
 - **Tests:** in this repo `npm install` once (plus `npx playwright install chromium`), then:
 

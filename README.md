@@ -2,6 +2,8 @@
 
 Agent skills for working on [decentral.ninja](https://github.com/decentral-ninja/website) with AI: smaller, cheaper context, usable by weaker models. Hand written, checked against the code.
 
+Get them: `git clone https://github.com/decentral-ninja/skills`
+
 **New here, human or agent? Start with [`AGENTS.md`](AGENTS.md)**: the MUST rules, event driven first, trust, the kinds of skills, how to run and test. Then `dcn-core`, which has the component index (tag → file → skill) and the architecture.
 
 ## Developer skills: the DCN code
