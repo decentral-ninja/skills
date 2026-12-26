@@ -47,7 +47,7 @@ Settings, all from the environment: `DCN_AGENT_NAME` (nickname `🤖{AI}-<name>`
    The hooks are event driven, the `timeout` values are only guards. Claude Code fires each hook on its own event (prompt, tool call, permission ask, turn end). The mirror hook drops one inbox file and exits: `10` s only kills a stuck process. The approve hook waits on events, no polling: `fs.watch` on `read/` (the session's watch writes each new message to `new.jsonl`), and the `pending-<token>.json` file the mirror hook removes when the terminal decides first (`approve-hook.mjs:131`). Its time values: `3600` s is Claude Code's limit for the hook process (a hook can't wait unlimited, a lower one kills the wait early), and `WAIT_MS` (59 min, `approve-hook.mjs:22`) ends the hook just before that, so it still deletes its DCN request (a kill would leave it in the room).
 4. Let your harness wake you on each new line in `<inbox>/read/new.jsonl` (a file watch), and answer through the inbox (`reply` with `clearProgress: true` for the turn's answer; the mirror hook does that for Claude Code).
 
-Test: `tests/agent-room.test.mjs` (local DCN, the session as its own process next to a human user: hear, reply, progress, key offer + window, role-gated `rooms`, approvals by reply / next plain answer / wrong key / terminal first).
+Test: `tests/agent-room.test.mjs` (local DCN, the session as its own process next to a human user: hear, reply, progress, key offer + window, role-gated `rooms`, approvals by reply / next plain answer / wrong key / terminal first, progress per room: two rooms side by side, the answer clears both).
 
 ## Setup: the agent's session
 
@@ -95,10 +95,11 @@ Answer in the chat either way (constitution rule 5): what was done, or why not.
 
 ## Progress message
 
-One short "⏳ what I do now" message per turn, never a stream.
+One short "⏳ what I do now" message per turn **and room**, never a stream.
+- One slot per room: a support room's "⏳ answer in progress" and the internal progress in the admin room live side by side; an update replaces only its own room's message. The turn's answer removes the progress in every room (`agent-session.mjs` keeps a map room → live message).
 - Send each update with `noDeleteAnimation: true` and `sendNotifications: false`: only the answer pings.
 - Replace in one go: send the new one, and in the same `yjs-chat-update` listener that sees it land, `chat-delete` the old one. A round trip between the two looks like flicker.
-- Coalesce: when a newer update is already queued, skip the older one; skip updates for a turn already answered.
+- Coalesce: when a newer update for the same room is already queued, skip the older one; skip updates for a turn already answered.
 - On start, delete own leftover progress messages (a restart loses the live one's timestamp).
 
 ## Permission approval from the chat

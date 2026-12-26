@@ -45,15 +45,17 @@ test('room delete: pinned file survives, unpinned file goes', { timeout: 240000 
 
   await enterRoom(alice.page, randomRoom('delete-room-files-b'))
   assert.deepEqual(await deleteRoom(alice.page, [first]), { deleted: [first] })
-  // c-webtorrent handles yjs-deleted-room without an answer event: check the containers until the unpinned one is gone (failure guard 30 s)
+  // c-webtorrent handles yjs-deleted-room without an answer event: check the containers until the unpinned one is gone (failure guard 30 s).
+  // Gone = no container, or a `deleted: true` tombstone (removeEntry failed, e.g. a parallel save held the file: Webtorrent.js:876-882)
+  const isGone = container => !container || container.deleted
   let state
   const end = Date.now() + 30000
   while (Date.now() < end) {
     state = await containers(alice.page)
-    if (!state[gone.infoHash.toLowerCase()]) break
+    if (isGone(state[gone.infoHash.toLowerCase()])) break
     await new Promise(resolve => setTimeout(resolve, 500))
   }
-  assert.equal(state[gone.infoHash.toLowerCase()], undefined, 'unpinned file deleted with its room')
+  assert.ok(isGone(state[gone.infoHash.toLowerCase()]), `unpinned file deleted with its room: ${JSON.stringify(state[gone.infoHash.toLowerCase()])}`)
   assert.deepEqual(state[kept.infoHash.toLowerCase()], { deleted: false, pinned: true }, 'pinned file kept')
   assert.deepEqual(alice.errors, [])
 })

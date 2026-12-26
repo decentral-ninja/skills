@@ -43,8 +43,8 @@
 //   { "action": "key-offer", "epoch": "<keyEpoch>", "text", "prompt" }  entry encrypted with the key + plain "request key" hint
 //   { "action": "request-key", "timestamp": <ms> }                       request the key of an encrypted message
 //   DCN, encrypted with a key whose role allows `role`: "role <role> <clipboard JSON of a key>" links a key to a role
-//   { "action": "progress", "text", "at": <ms> }                         the one live "⏳ …" message: post new, delete old (file name
-//                                                                        progress-<at>-*.json; older / answered ones are skipped)
+//   { "action": "progress", "text", "at": <ms> }                         the one live "⏳ …" message per room: post new, delete old (file
+//                                                                        name progress-<at>-*.json; older / answered ones are skipped)
 //   { "action": "delete-ts", "timestamps": [<number>, …] }               chat-delete own messages by timestamp
 //   { "action": "delete-for", "request": { "timestamp" }, "timestamps": [<number>, …] }   another user's own messages, only on their
 //                                                                        explicit request message, encrypted with the trusted key
@@ -91,8 +91,10 @@ const context = await chromium.launchPersistentContext(profile, {
   args: process.env.DCN_AGENT_LOCAL_ONLY ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE *.local'] : []
 })
 
-/** @type {{ room: string, timestamp: number, uid: string } | null} the live progress message (action progress), in the turn's room */
-let progress = null
+// the live progress message (action progress) per room: a support room's "⏳ answer in progress" and the internal progress in the
+// admin room live side by side during a turn (AGENTS.md rule 5); the turn's answer clears them in every room
+/** @type {Map<string, { timestamp: number, uid: string }>} room → live progress message */
+const progress = new Map()
 let progressClearedAt = 0
 // key of the request the agent works on: the progress message and the answer are encrypted with it, so the asker (e.g. a chat key
 // holder) sees them. Set by a new decrypted, not copied message from someone else; null (room default) after resetTurnKey.
@@ -281,22 +283,26 @@ async function openRoom (name, url) {
       if (tag && untag.has(tag)) await actions['delete-tag']({ tag })
       // the asker's answer is out: further progress leads to the next answer (the report with the room default key)
       if (encrypt && encrypt === turnKey) turnKey = null
-      if (clearProgress && progress) {
-        await rooms.get(progress.room)?.actions['delete-ts']({ timestamps: [progress.timestamp] })
-        progress = null
+      // the turn is answered: its progress goes in every room
+      if (clearProgress) {
+        for (const [roomName, live] of progress) await rooms.get(roomName)?.actions['delete-ts']({ timestamps: [live.timestamp] })
+        progress.clear()
       }
     },
-    // one live progress message per turn (constitution rule 5 without polluting the chat): post the new one,
-    // delete the previous one. Skipped when a newer progress file waits in the inbox (coalesce) or the turn's answer already went out.
+    // one live progress message per room (constitution rule 5 without polluting the chat): post the new one, delete the
+    // previous one of this room. Skipped when a newer progress file for this room waits in the inbox (coalesce) or the turn's answer
+    // already went out. Other rooms' progress messages stay.
     async progress ({ text, at = Date.now(), encrypt }) {
       if (at <= progressClearedAt) return log('progress skipped: turn already answered')
-      const newer = readdirSync(inbox).some(file => file.startsWith('progress-') && Number(file.split('-')[1]) > at)
+      const newer = readdirSync(inbox).some(file => {
+        if (!file.startsWith('progress-') || !(Number(file.split('-')[1]) > at)) return false
+        try {
+          return (JSON.parse(readFileSync(join(inbox, file), 'utf8')).room || turnRoom) === name
+        } catch (error) {
+          return false // half written or just moved: the next command decides
+        }
+      })
       if (newer) return log('progress skipped: newer one queued')
-      // the turn moved to another room: remove the old progress there, start fresh here
-      if (progress && progress.room !== name) {
-        await rooms.get(progress.room)?.actions['delete-ts']({ timestamps: [progress.timestamp] })
-        progress = null
-      }
       // replace in one go (delete and add follow each other directly, no flicker): chat-add the new one, and in the
       // same yjs-chat-update listener that sees it land, chat-delete the old one; no round trip to node in between
       const sent = await page.locator('chat-a-input').evaluate((el, { text, encrypt, old }) => new Promise((resolve, reject) => {
@@ -320,8 +326,8 @@ async function openRoom (name, url) {
           cancelable: true,
           composed: true
         }))
-      }), { text: `⏳ ${text}`, encrypt: encrypt || turnKey, old: progress })
-      progress = { room: name, ...sent }
+      }), { text: `⏳ ${text}`, encrypt: encrypt || turnKey, old: progress.get(name) || null })
+      progress.set(name, sent)
     },
     // delete an own message sent with `reply` + tag; a delete-tag that comes before its reply waits for it (untag)
     async 'delete-tag' ({ tag }) {
@@ -535,7 +541,7 @@ async function roomControl (what, name, roomUrl) {
     if (!room) return `🚪 no room ${name}`
     room.closed = true
     rooms.delete(name)
-    if (progress?.room === name) progress = null
+    progress.delete(name)
     if (turnRoom === name) turnRoom = 'main'
     await room.page.close().catch(() => {})
     saveOpenRooms()

@@ -127,6 +127,31 @@ test('agent room: hear, reply, progress, keys, roles, approval, rooms', { timeou
   await hook('mirror-hook.mjs', { session_id: 't', hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'echo three' } })
   assert.equal(await asked3, '')
 
+  // progress per room: a second room's "⏳" lives next to main's, each room replaces only its own, the turn's answer clears both
+  const room2 = randomRoom('agent-second')
+  const human2 = await dcn.open(room2)
+  await command({ action: 'open-room', name: 'second', url: roomUrl({ room: room2, websocketUrl: dcn.websocketUrl }) })
+  await waitLog(/opened room second/)
+  const live = async page => (await readMessages(page)).filter(m => m.text?.startsWith('⏳ '))
+  // a fresh turn: else the turn key is the admin key of the 👎 above, which the second room's user doesn't hold
+  await command({ action: 'reply', text: 'next turn', resetTurnKey: true, at: Date.now() })
+  await command({ action: 'progress', text: 'main one', at: Date.now() })
+  await command({ action: 'progress', room: 'second', text: 'answer in progress', at: Date.now() })
+  await command({ action: 'progress', text: 'main two', at: Date.now() })
+  await waitForMessage(human.page, { text: '⏳ main two' })
+  await waitForMessage(human2.page, { text: '⏳ answer in progress' })
+  const mainLive = await live(human.page)
+  const secondLive = await live(human2.page)
+  assert.deepEqual(mainLive.map(m => m.text), ['⏳ main two'])
+  assert.deepEqual(secondLive.map(m => m.text), ['⏳ answer in progress'])
+  await command({ action: 'reply', room: 'second', text: 'the answer', clearProgress: true, at: Date.now() })
+  await waitForMessage(human2.page, { text: 'the answer' })
+  await human2.page.locator(`m-chat chat-m-message[timestamp="t_${secondLive[0].timestamp}"]`).waitFor({ state: 'detached', timeout: 30000 })
+  await human.page.locator(`m-chat chat-m-message[timestamp="t_${mainLive[0].timestamp}"]`).waitFor({ state: 'detached', timeout: 30000 })
+  // after the answer, older progress commands are skipped
+  await command({ action: 'progress', text: 'too late', at: Date.now() - 60000 })
+  assert.match(readFileSync(log(), 'utf8'), /progress skipped: turn already answered/)
+
   assert.equal((await readMessages(human.page)).filter(m => m.text?.startsWith('🚪 rooms')).length, 1)
-  assert.deepEqual(human.errors, [])
+  assert.deepEqual([...human.errors, ...human2.errors], [])
 })
