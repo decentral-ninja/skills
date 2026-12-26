@@ -1,6 +1,6 @@
 # decentral.ninja (DCN) skills
 
-Agent skills for working on [decentral.ninja](https://github.com/decentral-ninja/website) with AI: smaller, cheaper context, usable by weaker models. Hand written, checked against the code.
+Agent skills for working on [decentral.ninja](https://github.com/decentral-ninja/website) with AI: smaller, cheaper context, usable by weaker models. Written by an agent together with a human, every claim checked against the code. (DCN itself is mostly hand written, and every line of it is human reviewed and committed.)
 
 Get them: `git clone https://github.com/decentral-ninja/skills`
 
@@ -34,6 +34,7 @@ Get them: `git clone https://github.com/decentral-ninja/skills`
 | `dcn-user-watch-messages` | Get each new message once |
 | `dcn-user-delete-message` | Delete an own message |
 | `dcn-user-upload-files` | Upload files (encrypted or plain) with a message |
+| `dcn-user-download-files` | Save a shared message's files to disk, decrypted |
 | `dcn-user-file-actions` | Pin, pause, resume, unpin, delete, restore a file |
 | `dcn-user-set-nickname` | Set the own nickname |
 | `dcn-user-enter-room` | Go to a room by name or share link |

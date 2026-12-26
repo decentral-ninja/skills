@@ -78,7 +78,7 @@ URLs are deduplicated by hostname. `Environment.replaceHosts` can rewrite them. 
 | `sessionEpoch` | First visit in this session, `sessionStorage` key `yjs-<room>-session-epoch` |
 | `localEpoch` | First visit ever, `localStorage` key `yjs-<room>-local-epoch` |
 | `uid` | Same as `localEpoch`. On purpose, the same browser gets a different `uid` in each room |
-| `fingerprint` | FingerprintJS `visitorId`. Not stable enough to be the `uid` |
+| `fingerprint` | Off (commented out at `EventDrivenYjs.js:831`, yjs `57f86dc`; typedef optional). Was the FingerprintJS `visitorId`, published to all peers; not stable enough to be the `uid`. Older clients may still send it (`maintenance.md` → Bundled libraries) |
 | `userAgent` | `navigator.userAgent` |
 | `awarenessEpoch` | Last awareness update / change. Not in the local state, added to the awareness event detail |
 

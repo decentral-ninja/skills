@@ -27,4 +27,5 @@ await requestKey(bob.page, secret.timestamp)
 
 - Rejects for an own message, an unencrypted one, or a key the user already holds.
 - The whitelist makes c-keys accept exactly this key from the answer; m-chat digests the key-answer by itself.
+- **Never spam** (Weedshaker 2026-12-26): request a key once per key epoch, not once per message encrypted with it; a request that is still open counts. The holder deleted your request (declined or cleaned up): don't request it again without a new reason (e.g. the human asks you to). Every request is a visible message in the room.
 - Test: covered by `dcn-user-answer-key-request/tests/` (full exchange) and `tests/request-key.test.mjs`.

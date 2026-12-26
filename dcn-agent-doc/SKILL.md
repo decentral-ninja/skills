@@ -49,4 +49,4 @@ for await (const entries of watchAgentDoc(page, { name: 'agent-tasks' })) { /* â
 - The fingerprint is a cheap hash of the type's JSON, not a security check.
 - A Text is plain only. Encrypt values in a Map or Array instead.
 - Nested types are read as JSON. Encrypted values inside them are decrypted only when reached with `path`.
-- Test: `tests/agent-doc.test.mjs`.
+- Test: `tests/agent-doc.test.mjs` (guard; Map / Array / Text synced; encrypted value locked without the key; watch; two clients, each its own browser context like a private window, talk only through the doc: alice posts a task, bob hears it by `watch`, takes it and answers encrypted with the key he got by request / answer, alice waits on the answer).

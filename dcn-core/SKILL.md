@@ -73,7 +73,7 @@ Known incompatibilities of the events DCN listens to (todo item 5, 2026-12-19; e
 
 - `beforeinstallprompt` / `appinstalled` (`index.html:113`): not Baseline, Chromium only. The install offer only appears there; other browsers just never fire it.
 - `pushsubscriptionchange` (`NotificationServiceWorker.js`): not Baseline. The client re-subscribes on every load as well (`c-notifications`), which covers browsers that don't fire it.
-- `unload` (bundled `y-websocket.js:1880`, `y-indexeddb.js:86`) and `beforeunload` (`EventDrivenYjs.js:1012`, bundled `y-webrtc.js:2906`): exist everywhere, but often don't fire on mobile (page frozen or discarded), and Chromium is phasing out `unload`. Cleanup on leave is best effort; `visibilitychange` (also listened to) is the reliable signal.
+- `unload` / `beforeunload`: unreliable on mobile, `unload` being phased out in Chromium. Recurring check: `maintenance.md` M11.
 
 ## Component index
 
@@ -199,17 +199,7 @@ From `src/es/event-driven-web-components-prototypes/src/`:
 
 The yjs and webtorrent submodules bring their own copy of the prototypes (`…-yjs/src/event-driven-web-components-prototypes/`, `…-webtorrent/src/event-driven-web-components-prototypes/`); DCN loads their `WebWorker.js` copies. The toolbox has its own prototypes too (`web-components-toolbox/src/es/components/prototypes/`, e.g. `Mutation.js`, `Anchor.js`) for the `wct-*` components.
 
-**Bundled libraries** (vendored files, no npm at runtime; check them in the maintenance runs, `maintenance.md`):
-
-| Library | File (from `src/es/`) | Version | Used by |
-|---|---|---|---|
-| Yjs | `event-driven-web-components-yjs/src/es/dependencies/yjs.js` | 13.6 (source `src/yjs/package.json` 13.6.1) | `c-event-driven-yjs` |
-| y-indexeddb | `…-yjs/src/es/dependencies/y-indexeddb.js` | – | `c-event-driven-yjs` (`indexeddb`) |
-| FingerprintJS | `…-yjs/src/es/dependencies/fp.min.js` | 4.0.1 | `c-event-driven-yjs` (`fingerprint`) |
-| WebTorrent (fork) | `event-driven-web-components-webtorrent/src/webtorrent/dist/webtorrent.min.js` | 2.8.4 in the bundle (fork `package.json` 2.8.5) | `c-webtorrent` |
-| Kubo RPC client + IPFS helpers | `…-webtorrent/src/ipfs/index.min.js`, `blockstore-core@7.0.1`, `ipfs-unixfs-importer@17.0.1` | see path | `c-ipfs` |
-| wormhole-crypto | `event-driven-web-components-prototypes/src/controllers/wormhole-crypto-esm/keychain.bundle.js` | – | `c-crypto` (file streams) |
-| qrcode | `web-components-toolbox/src/es/components/atoms/qrCodeSvg/qrcode.min.js` | – | `wct-qr-code-svg` (share dialog) |
+**Bundled libraries**: vendored files, no npm at runtime. The list (file, version, used by) lives in `maintenance.md` → Bundled libraries, where M10 checks them.
 
 Mixin pattern: `export const X = (ChosenHTMLElement = Base()) => class X extends ChosenHTMLElement { … }`. `c-fetch-modules` defines such a module by calling its first export without arguments. Plain classes are `export default class X extends …`.
 

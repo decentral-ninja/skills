@@ -31,7 +31,22 @@ Last run: 2026-12-17 (3d, chat `bf9cb3a`, yjs `64a4c1f`). Nothing open from that
 | M7 | `escapeHTML` copies have not drifted (prototypes, toolbox, webtorrent's prototypes) | diff the three files | `todo.md` 3d Known |
 | M8 | Re-run the existing probes against the current code | `probes/*-check.mjs` | each doc's probe line |
 | M9 | y-websocket servers (Heroku `the-decentral-web` and the other default providers): all on the newest y-websocket commit, Node pin still supported, redeploy for Node security patches, the dependency chain still loads on the next Node | `/get-info` `version` per provider (once added, see Future updates), Heroku build log (`Resolving node version`), Dashboard → View logs after a restart | Future updates below |
-| M10 | Bundled libraries (Yjs, y-indexeddb, FingerprintJS, WebTorrent fork, Kubo RPC / IPFS helpers, wormhole-crypto, qrcode): known CVEs, outdated versions | compare with the upstream releases / GitHub advisories | `dcn-core` → Bundled libraries |
+| M10 | Bundled libraries: known CVEs, outdated versions, still in use | compare with the upstream releases / GitHub advisories | Bundled libraries below |
+| M11 | `unload` / `beforeunload` listeners: they often don't fire on mobile (page frozen or discarded), and Chromium is phasing out `unload`. Cleanup on leave is best effort; `visibilitychange` (also listened to) is the reliable signal. Check for new ones, and whether a listener can move to `visibilitychange` / `pagehide` | `grep -rnE "addEventListener\('(before)?unload'" src/es --include=*.js`; today: `EventDrivenYjs.js:1012` (`beforeunload`), bundled `y-indexeddb.js:86` (`unload`), `y-webrtc.js:2831`, `y-webrtc-trystero.js:3376`, `:4627` (`beforeunload`) | `dcn-core` → Browser target |
+
+## Bundled libraries
+
+Vendored files, no npm at runtime (M10). Paths from `src/es/`.
+
+| Library | File | Version | Used by |
+|---|---|---|---|
+| Yjs | `event-driven-web-components-yjs/src/es/dependencies/yjs.js` | 13.6 (source `src/yjs/package.json` 13.6.1) | `c-event-driven-yjs` |
+| y-indexeddb | `…-yjs/src/es/dependencies/y-indexeddb.js` | – | `c-event-driven-yjs` (`indexeddb`) |
+| FingerprintJS | `…-yjs/src/es/dependencies/fp.min.js` | 4.0.1 | **Not in use**, off since yjs `57f86dc` (2026-12-25): the calls are commented out (`EventDrivenYjs.js:831`, `Users.js:123`), so the lazy getter (`EventDrivenYjs.js:1314`) never imports the file. Before, every client computed its `visitorId` on each room join and published it to all peers (awareness and own `c-users` entry). Kept for a possible return; the `uid` is the `localEpoch` (`:833-835`, fingerprints were not stable) |
+| WebTorrent (fork) | `event-driven-web-components-webtorrent/src/webtorrent/dist/webtorrent.min.js` | 2.8.4 in the bundle (fork `package.json` 2.8.5) | `c-webtorrent` |
+| Kubo RPC client + IPFS helpers | `…-webtorrent/src/ipfs/index.min.js`, `blockstore-core@7.0.1`, `ipfs-unixfs-importer@17.0.1` | see path | `c-ipfs` |
+| wormhole-crypto | `event-driven-web-components-prototypes/src/controllers/wormhole-crypto-esm/keychain.bundle.js` | – | `c-crypto` (file streams) |
+| qrcode | `web-components-toolbox/src/es/components/atoms/qrCodeSvg/qrcode.min.js` | – | `wct-qr-code-svg` (share dialog) |
 
 ## Future updates (y-websocket server)
 

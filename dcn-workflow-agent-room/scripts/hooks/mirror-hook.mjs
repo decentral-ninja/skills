@@ -14,6 +14,9 @@ const inbox = resolve(process.env.DCN_AGENT_INBOX || 'agent-inbox')
 const agent = process.env.DCN_AGENT_NAME || 'Agent'
 const human = process.env.DCN_HUMAN_NAME || 'Human'
 const MAX = 6000 // DCN messages stay readable; longer ones are cut with a note
+// the harness conversation and tool details are internal: always room "main" (the admin's room), never the turn's room (a support
+// room with outsiders must only see answers in context); encrypted with the admin key if set (DCN_AGENT_ADMIN_KEY: its keyEpoch)
+const ADMIN = { room: 'main', ...(process.env.DCN_AGENT_ADMIN_KEY ? { encrypt: process.env.DCN_AGENT_ADMIN_KEY } : {}) }
 
 const lastAssistantText = transcriptPath => {
   const lines = readFileSync(transcriptPath, 'utf8').trim().split('\n')
@@ -71,7 +74,7 @@ try {
   if (input.hook_event_name === 'PreToolUse') {
     const toolInput = input.tool_input || {}
     const what = toolInput.description || toolInput.command || toolInput.file_path || toolInput.pattern || toolInput.query || ''
-    drop('progress', { action: 'progress', at: Date.now(), text: `${agent}: ${input.tool_name}${what ? ` · ${String(what).replace(/\s+/g, ' ').slice(0, 140)}` : ''}` })
+    drop('progress', { action: 'progress', at: Date.now(), ...ADMIN, text: `${agent}: ${input.tool_name}${what ? ` · ${String(what).replace(/\s+/g, ' ').slice(0, 140)}` : ''}` })
     process.exit(0)
   }
   let text = ''
@@ -94,6 +97,6 @@ try {
   }
   // the turn's answer (Stop) also removes the progress message
   // a terminal prompt: progress back to the room default key and room main (agent-session turnKey)
-  drop('mirror', { action: 'reply', at: Date.now(), clearProgress: input.hook_event_name === 'Stop', resetTurnKey: input.hook_event_name === 'UserPromptSubmit', text: `${who}:\n${text}` })
+  drop('mirror', { action: 'reply', at: Date.now(), ...ADMIN, clearProgress: input.hook_event_name === 'Stop', resetTurnKey: input.hook_event_name === 'UserPromptSubmit', text: `${who}:\n${text}` })
 } catch (error) {}
 process.exit(0)

@@ -30,4 +30,4 @@ await agentDoc(page, { name: 'agent-tasks', path: log.path, op: 'push', value: '
 - Parent Map: `key` is required. The same type already there is kept (`created: false`). Something else there throws, unless `replace: true`.
 - Parent Array: the new type is pushed; `path` ends with its index.
 - Nested data is plain (untrusted) like all CRDT data. Encrypt values with dcn-agent-doc `encrypt`.
-- Test: `tests/agent-api.test.mjs`.
+- Test: `tests/agent-api.test.mjs` (guard; nested types made at alice, written at bob; two clients, each its own browser context like a private window, create their own log in one task Map at the same time and push in parallel: merged on both sides).

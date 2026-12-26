@@ -229,8 +229,8 @@ async function openRoom (name, url) {
       const hint = await page.locator('chat-a-input').evaluate(sendMessageInDcn, { text: prompt, noDefaultEncryption: true, replyTo: { timestamp: entry.timestamp, uid: entry.uid } })
       log('key-offer hint:', hint.timestamp)
     },
-    // publicKey: as copied in the users list; or uid: take the public key that user publishes in c-users now (CRDT: only for a uid
-    // the request came from, encrypted with a trusted key and not copied)
+    // publicKey: as copied in the users list on the human's own device (the safe way); or uid: take the public key published in
+    // c-users under that uid now. Anyone can write a c-users entry under any uid, so uid windows only for near-public keys
     async 'answer-key-requests' ({ publicKey, uid, epoch, minutes = 15 }) {
       if (!publicKey && uid) {
         const user = (await ask('yjs-get-user', { uid }))?.user
@@ -242,6 +242,9 @@ async function openRoom (name, url) {
       const until = Date.now() + minutes * 60000
       keyWindows.push({ publicKey: key, epoch, until })
       log('key window open for', epoch, 'public key x', jwk(key).x.slice(0, 8), 'until', new Date(until).toISOString())
+      // a request may already wait (the guard only rescans on the next added message): scan once now
+      const textObjs = await page.locator('m-chat chat-m-message').evaluateAll(els => Promise.all(els.map(el => el.textObj)))
+      await runGuard(await page.evaluate(`(${pageFilterOwnKeyRequests})(${JSON.stringify(textObjs)})`))
     },
     // match on the rendered text: with a room default key the TextObj text is the encrypted string
     async delete ({ match }) {
@@ -285,7 +288,7 @@ async function openRoom (name, url) {
     },
     // one live progress message per turn (constitution rule 5 without polluting the chat): post the new one,
     // delete the previous one. Skipped when a newer progress file waits in the inbox (coalesce) or the turn's answer already went out.
-    async progress ({ text, at = Date.now() }) {
+    async progress ({ text, at = Date.now(), encrypt }) {
       if (at <= progressClearedAt) return log('progress skipped: turn already answered')
       const newer = readdirSync(inbox).some(file => file.startsWith('progress-') && Number(file.split('-')[1]) > at)
       if (newer) return log('progress skipped: newer one queued')
@@ -317,7 +320,7 @@ async function openRoom (name, url) {
           cancelable: true,
           composed: true
         }))
-      }), { text: `⏳ ${text}`, encrypt: turnKey, old: progress })
+      }), { text: `⏳ ${text}`, encrypt: encrypt || turnKey, old: progress })
       progress = { room: name, ...sent }
     },
     // delete an own message sent with `reply` + tag; a delete-tag that comes before its reply waits for it (untag)

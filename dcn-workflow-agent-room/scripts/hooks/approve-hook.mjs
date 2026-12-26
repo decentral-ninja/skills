@@ -2,7 +2,7 @@
 // in the DCN admin room next to the terminal dialog; whoever decides first wins.
 // Posts the request through the agent session's inbox (agent-session.mjs `reply` with a tag, room "main") with a one-time token.
 // Then waits on <inbox>/read/new.jsonl (the session's watch writes every new message from others there) with fs.watch (event
-// driven) for an answer that is not own, decrypted, not copied, from room "main", encrypted with a key whose role allows `approve`
+// driven) for an answer that is not own, decrypted, not copied, from any room, encrypted with a key whose role allows `approve`
 // (roles.mjs), and addressed to this request: a reply to the request message or the token in the text; else the next plain
 // answer while only this request is open (newer than the request). replyTo sits outside the encryption, so each answer decides
 // one request only (read/approve-used.txt).
@@ -52,7 +52,8 @@ try {
     renameSync(join(inbox, `${name}.tmp`), join(inbox, name))
   }
   const requestAt = Date.now()
-  // always in the main room (where the admin key works), never in the room of the turn (could be a guest's room)
+  // posted in the main room, never in the room of the turn (could be a guest's room: guests must not read what will run).
+  // The approval itself is bound to the key's role (`approve`), not to a room: an answer counts from any room.
   drop({ action: 'reply', room: 'main', tag, text: `🔐 Permission ${token}\n${describe(request)}\n\nReply y / n (👍 / 👎)` })
   // pending file: mirror-hook removes it when the request got decided elsewhere (terminal dialog): PostToolUse of the same
   // tool call, or the turn ends (Stop / UserPromptSubmit). Gone → this hook stops and its DCN request is deleted.
@@ -102,7 +103,7 @@ try {
     for (const line of buffer.toString('utf8').split('\n')) {
       let m
       try { m = JSON.parse(line) } catch (error) { continue }
-      if ((m.room && m.room !== 'main') || m.isSelf || !m.encrypted || !m.decrypted || m.copied || !allows(m.keyEpoch, 'approve')) continue
+      if (m.isSelf || !m.encrypted || !m.decrypted || m.copied || !allows(m.keyEpoch, 'approve')) continue
       const list = words(String(m.text || ''))
       const mine = sentAs()
       const repliesToMine = mine && m.replyTo?.timestamp === mine.timestamp
@@ -111,7 +112,7 @@ try {
         // addressed to this request: by the token, or as a reply to its message (keeps several apart)
         decision = verdict(list.filter(w => w !== token))
         if (!decision) {
-          drop({ action: 'reply', room: 'main', encrypt: m.keyEpoch, text: `🔐 ${token}: allow or deny? Answer y or n` })
+          drop({ action: 'reply', room: m.room || 'main', encrypt: m.keyEpoch, text: `🔐 ${token}: allow or deny? Answer y or n` })
           continue
         }
       } else {
