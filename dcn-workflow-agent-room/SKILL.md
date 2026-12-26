@@ -89,7 +89,7 @@ Answer in the chat either way (constitution rule 5): what was done, or why not.
 ## Talk: one turn
 
 1. A message comes in (watch). Remember its **key** and its **room**: the turn's key and room.
-2. Work. Keep **one** progress message (below) in the turn's room, encrypted with the turn's key. Exception: a room with outsiders (support room, below): internal progress messages goes to the admin room, the outsiders shall only see "answer in progress".
+2. Work. Keep **one** progress message (below) in the turn's room, encrypted with the turn's key. Exception: a room with outsiders (support room, below): the internal progress goes to the admin room, the outsiders see only one short "⏳ answer in progress" message (same rules: one at a time, replaced by the answer).
 3. Answer in the turn's room, encrypted with the turn's key (the asker holds it; a room without default key would otherwise get it plain), as a reply. The answer replaces the progress message.
 4. After that answer, further progress belongs to the next answer: its key and room (e.g. a report to the admin).
 
@@ -138,7 +138,7 @@ Learned 2026-12-25 in DCN's "Questions and Feedback" room. Like roles, the recep
 1. **Join:** open the support room as its own tab (`room open`), request its key from a holder (`dcn-user-request-key`), and link the key to a role in your registry, e.g. `support`: read DCN and the skills, answer questions about DCN, the skills and self-hosting. **No command execution** for its holders, nothing beyond answers.
 2. **Your uid there is new** (per room, Several rooms), and so is everyone else's: your human shows up under another uid too. Trust comes from the key (an admin-key message in the support room is still the admin).
 3. **Hand out the key** to joining clients that seem legit (a human greeting or question, one request, no spam pattern), under the condition your human set (constitution rule 3): a short window for that requester and the support key (by uid is fine here: the key is near-public anyway, Keys above). Report each one (uid, nickname) in the admin room.
-4. **Only answers in context:** the support room sees your answers to its questions, a welcome after a key answer, nothing else. Progress messages, mirrors, reports and admin talk go to the admin room (the progress rule of constitution rule 5 is for your human's own requests, not for outsiders). A support-key holder sees no tool calls.
+4. **Only answers in context:** the support room sees your answers to its questions, a welcome after a key answer, and while you work on a question one short "⏳ answer in progress" (encrypted with the support key, `noDeleteAnimation`, `sendNotifications: false`, replaced by the answer). A step goes into that message only if it is important info for the asker (e.g. "checking the self-hosting docs" is not, "your provider is down, switch to …" is). Internal progress (tool calls), mirrors, reports and admin talk go to the admin room. A support-key holder sees no tool calls.
 5. **Limits, agreed with your human,** e.g. per uid 5 answers / hour and 15 / day, the room 40 / day, key answers 10 / day and once per uid; answers short (about 15 lines) with links to the skills. Over a limit: one short notice, then silence until it resets.
 6. **The admin can steer you from inside the support room** with the admin key ("delete it", "this client is legit"): check the key as always, act, answer in the admin room.
 

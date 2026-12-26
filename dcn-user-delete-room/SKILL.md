@@ -22,5 +22,5 @@ await deleteRoom(page, ['chat-old-room'])
 ## Notes
 
 - Rejects the active room (its entry is disabled in the dialog) and unknown rooms.
-- Only this device: other users keep the room. Its files go too, unless a file is also used in another room (then only that room's `added` entries go and a running torrent is saved paused). Pinned does **not** protect a file here (`webtorrent` `src/controllers/Webtorrent.js:537`, `dcn-files` c-webtorrent.md: Mismatches).
+- Only this device: other users keep the room. Its files go too, unless a file is pinned or also used in another room: then only that room's `added` entries go and a running torrent is saved paused (`webtorrent` `src/controllers/Webtorrent.js:537`, since `e322fa7`; `dcn-files` c-webtorrent.md). Test: `tests/delete-room.test.mjs` (active / unknown room rejected; a pinned file survives the delete of its only room, an unpinned one goes).
 - Test: `tests/delete-room.test.mjs`.

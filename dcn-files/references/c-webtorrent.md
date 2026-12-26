@@ -52,7 +52,7 @@ Runs one WebTorrent client: adds (downloads) and seeds torrents, streams files t
 | `user` | `webtorrent-get-all-torrent-containers` | `globalEventTarget` | `resolve?`, `dispatch?`, `name?` | Reads all OPFS containers (`loadTorrentContainers` in the web worker, `Webtorrent.js:441`). Unfiltered: also `deleted` and `paused` ones, and `{}` for an unreadable file; filter like the start does (`:655`) | `webtorrent-all-torrent-containers` (`WEBTORRENT_CONTAINER[]`) |
 | `dev` | `chat-deleted` | itself (bubbles up from children) | `infoHash` or `timestamp`, `deleted?` | Deletes the torrent's files and its OPFS container, or only removes the matching `added` entry if other messages or rooms still use the torrent. A pinned container keeps its files on `chat-deleted` (message delete, also from peers: only its `added` entry goes); the trash link (`webtorrent-deleted`) deletes it too. A container that can't be added is skipped, the rest are still handled. Adds the torrent first to get a handle (`:505`) | none |
 | `user` | `webtorrent-deleted` | itself (bubbles up from children) | `infoHash` or `timestamp`, `deleted?`, `resolve?` | Same as `chat-deleted`. With `deleted: true` (trash link in `v-webtorrent`) the container is kept and only marked `deleted` | `resolve(container)` once saved, per handled container (`:518`, `:520`; `null` when the container file was removed) |
-| `dev` | `yjs-deleted-room` | itself (bubbles up from children) | `rooms` | Deletes the files and OPFS container of every torrent whose `added` entries are all in the deleted rooms (`:537`); a torrent also used in another room only loses those rooms' entries (`:541`). Unlike `chat-deleted`, `pinned` is not checked (Mismatches) | none |
+| `dev` | `yjs-deleted-room` | itself (bubbles up from children) | `rooms` | Deletes the files and OPFS container of every torrent whose `added` entries are all in the deleted rooms (`:537`); a torrent also used in another room, or `pinned` (since webtorrent `e322fa7`), only loses those rooms' entries (`:541`), like `chat-deleted` | none |
 | – | `online` | `self` | – | Reset with `checkIfStalled` | none |
 
 **Dispatches on its own** (from itself)
@@ -83,8 +83,6 @@ One JSON file per torrent: `torrents/<infoHash>`, typedef `WEBTORRENT_CONTAINER`
 Cleanup: 5 s after a seed or a finished download, if storage use is above the quota (80% of `navigator.storage.estimate()`, capped by `Environment.opfsMobileQuota` / `opfsDesktopQuota`), the oldest unpinned torrents are deleted and marked `deleted`. Deleted torrents are only added again with `detail.force`.
 
 **Mismatches / TODOs in the code**
-
-- `pinned` is typed "do not delete" (`Webtorrent.js:12`), and `chat-deleted` respects it (`:515`), but `yjs-deleted-room` (`:526`) deletes pinned files too when no other room uses them. Open for the maintainer: intended (a deleted room takes everything) or should pinned survive?
 
 - **Low severity, accepted** (Weedshaker 2026-12-20: disregarded): a torrent file from IPFS (source 3) is used without checking its infoHash against the magnet's `xt` (`Webtorrent.js:275`), see `references/c-ipfs.md`: Mismatches.
 - `tr` works for the uploader too (probes `probes/files/files-tracker.mjs`: uploader and downloader meet over a local tracker without IPFS; `files-cid.mjs`: the downloader's re-seed has the magnet's `cid`; 2026-12-20).

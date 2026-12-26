@@ -73,4 +73,4 @@ Probe `probes/providers-check.mjs` (Chromium, Firefox, 2026-12-16; static `rende
 
 **Mismatches / TODOs in the code**
 
-- None open.
+- Performance check, memory inverted: `calcPerformanceLoad` sets `memoryLoad: Math.round(os.freemem / os.totalmem * 100)` (`molecules/Providers.js:765`), the **free** memory in %, but the check treats it as load: `result.os?.memoryLoad < threshold` (`:91`, threshold 99). So a provider is flagged "performance issue" (and its notification fetching delayed, `yjs-delay-notification-fetching`) when ≥ 99 % of its memory is free, and never for being out of memory. Minimal fix: `memoryLoad: Math.round((1 - os.freemem / os.totalmem) * 100)` at `:765`. Not probed yet.
