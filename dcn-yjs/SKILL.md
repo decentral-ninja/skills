@@ -25,7 +25,7 @@ Events are DCN's heart, the Yjs CRDT is its brain, the providers are its nervous
 
 - `chat-test-1` and `users` are sacred (AGENTS.md rule 2): never write them from outside their controller, never run doc-wide commands.
 - Yjs has no access control: whoever knows the room name and reaches one of its providers can write every type. Trust comes only from encryption (`dcn-crypto-keys`), and data from the doc is untrusted (`maintenance.md` Learnings: peer data first).
-- Memory: the doc lives on in IndexedDB (`indexeddb` attribute, DB name = room: the room opens offline with what this device has seen), on the y-websocket servers for `?keep-alive=` ms, and in snapshots (`yjs-take-snapshot`: the whole doc as file `<room>.yjs` over WebTorrent / IPFS, `magnet` + `cid` in the URL, applied on start).
+- Memory: the doc lives on in IndexedDB (`indexeddb` attribute, DB name = room: the room opens offline with what this device has seen), on the y-websocket servers for `?keep-alive=` ms after the room was last empty (`dcn-providers` → Room lifetime; not this component's `keep-alive` attribute), and in snapshots (`yjs-take-snapshot`: the whole doc as file `<room>.yjs` over WebTorrent / IPFS, `magnet` + `cid` in the URL, applied on start).
 
 **Nervous system: the providers** carry the updates between the copies.
 

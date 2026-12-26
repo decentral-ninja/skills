@@ -80,7 +80,12 @@ Then: hostnames in `Environment.replaceHosts` are dropped; hostnames in the curr
 
 **Connect:** `new WebsocketProvider(origin, '<room><search>', doc)`, so the socket opens `wss://<host>/<room>?keep-alive=<ms>`. The server takes the doc name from the path (`req.url.slice(1).split('?')[0]`). Messages are binary y-protocols: `0` sync, `1` awareness. Server pings every 30 s.
 
-**`keep-alive`** (ms, per room; the last connection sets it): when the last client leaves, the server deletes the room's doc and its notifications after `keep-alive` ms. The doc is in LevelDB (`YPERSISTENCE`, default `/tmp/_leveldb`) or in memory.
+**`keep-alive`** (ms, per room; the last connection sets it, by design): when the last client leaves, the server deletes the room's doc and its notifications after `keep-alive` ms. The doc is in LevelDB (`YPERSISTENCE`, default `/tmp/_leveldb`) or in memory.
+
+- Every connect clears a pending delete and overwrites the room's value (`servers/y-websocket/bin/utils.js:421-427`); the countdown starts when the room is empty (`closeConn`, `:346`). So it means "kept for <ms> since the room was last empty", not since it was created.
+- With LevelDB the doc is written to disk and dropped from memory when the room is empty (`:350`); the delete timer then only clears the LevelDB entry. Without persistence the doc stays in memory until the timer.
+- Timers live in memory: a server restart loses every pending delete, so LevelDB rooms stay until someone joins and leaves again (TODO at `:414`); without LevelDB a restart loses the rooms. The default `/tmp/_leveldb` itself may not survive a reboot.
+- Set by a user or agent: `chat-m-provider` slider ("save changes & connect", `molecules/Provider.js:908`) or `dcn-user-set-keep-alive`; both connect the provider URL again with the new search param (a new href = a new socket, `EventDrivenYjs.js:677`, `:690`).
 
 | Side | Value |
 |---|---|
@@ -146,4 +151,4 @@ Possible bugs (as is, not fixed; paths relative to `src/es/event-driven-web-comp
 
 **Mismatches / TODOs in the code**
 
-- None open.
+- keep-alive timers are only in memory (`servers/y-websocket/bin/utils.js:405`, TODO at `:414`): a server restart drops every pending delete, so LevelDB rooms outlive their keep-alive until someone joins and leaves again. Confirmed as a mismatch to fix later (Weedshaker 2026-12-26). Fix idea: store the delete time with the doc in LevelDB and check it on start.

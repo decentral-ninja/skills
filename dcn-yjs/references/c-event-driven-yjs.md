@@ -26,7 +26,7 @@ Wraps one [Yjs](https://docs.yjs.dev) `Y.Doc` per room and syncs it through prov
 | `no-url-params` | – | Ignores URL params |
 | `no-history` | – | Does not write the URL |
 | `no-blur` | `pages/Chat.js:42` | Keeps the local state on blur |
-| `keep-alive` | – | Keeps providers connected when disconnected from the DOM; otherwise they disconnect when you leave the page and reconnect when you come back |
+| `keep-alive` | – | Keeps providers connected when disconnected from the DOM; otherwise they disconnect when you leave the page and reconnect when you come back. Not the provider URL's `?keep-alive=<ms>` (how long a y-websocket server keeps the room once empty: `dcn-providers` → Room lifetime, `dcn-user-set-keep-alive`) |
 
 **Room**, first match wins: URL param `room`, constructor option, `room` attribute. If none: dispatches `yjs-request-room` with `{ resolve }` and waits; a later `popstate` with a `room` param also resolves it. The room is set once and never changes for this instance (hence one `p-chat` per room).
 

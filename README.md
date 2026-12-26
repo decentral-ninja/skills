@@ -45,6 +45,7 @@ Get them: `git clone https://github.com/decentral-ninja/skills`
 | `dcn-user-delete-room` | Delete a visited room |
 | `dcn-user-mute-notifications` | Mute / unmute a room or a provider |
 | `dcn-user-change-providers` | Connect, disconnect or set the providers |
+| `dcn-user-set-keep-alive` | How long a websocket provider keeps the room after the last client left |
 | `dcn-user-share-provider` | Post a provider into the chat |
 | `dcn-user-generate-key` | Generate a key, optionally as room default |
 | `dcn-user-set-default-key` | Change or unset the room's default key |
