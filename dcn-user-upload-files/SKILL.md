@@ -27,9 +27,12 @@ const { infoHash, keyEpoch } = await uploadFiles(page, [
 
 ## Encryption
 
-- File content and file name use the upload's key (`keyEpoch`, in the magnet as `key-epoch` + `iv`). The message with the magnet is sent like a typed one (`atoms/Input.js:717`, `:720`), so its text uses the room's default key.
+- File content and file name use the upload's key (`keyEpoch`, in the magnet as `key-epoch` + `iv`). The message with the magnet is sent like a typed one (`atoms/Input.js:727`, `:730`), so its text uses the room's default key.
 - `encrypt: true` with a default key: both use the same key. Someone without it gets the message encrypted: no magnet, no file view, until a key request (`dcn-user-request-key`).
 - `encrypt: '<epoch>'` other than the default key (or no default key): the message is readable, the file view shows "request key" (`waitFileDone` → `needsKey`, `dcn-user-file-actions`).
+- **One file for someone without the room's key** (e.g. a guest in a keyed room): the room key opens every message encrypted with it, past and future, and can't be taken back (AGENTS.md 3b, step 6), so handing it over for one file gives far more than the file; that stays the key holders' decision. Above all a key with a role (e.g. an agent's admin key, `dcn-workflow-agent-room`): use a new key just for the talk with that guest, or plain if the data isn't sensitive. Lighter ways, both with `send: false` and an own `chat-add` (`dcn-chat` → `references/chat-a-input.md`: Script route; with `send: true` the link message gets the room's default key, `Input.js:730`, and the guest sees nothing):
+  - a new key just for this (`dcn-user-generate-key`, not as room default): upload with `encrypt: '<its epoch>'`, post the link with `chat-add` { `encrypt: '<its epoch>'` } (the guest requests the key on it) or plain, and share that key with the guest (`dcn-user-answer-key-request`). The file stays encrypted on WebTorrent / IPFS.
+  - plain: `encrypt: false`, post with `chat-add` { `noDefaultEncryption: true` } (`controllers/Chat.js:164`). Simplest, but the file is public for anyone with its infoHash / CID: only for data that isn't sensitive.
 
 ## Notes
 

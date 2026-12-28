@@ -29,5 +29,6 @@ await agentDoc(page, { name: 'agent-tasks', path: log.path, op: 'push', value: '
 - Constitution (`AGENTS.md`): c-chat and c-users are sacred. The skill works only below `agent-[\w-]+` names. `create` is whitelisted to Map / Array / Text, because `yjs-api` would construct any Y class (e.g. a `Y.Doc`).
 - Parent Map: `key` is required. The same type already there is kept (`created: false`). Something else there throws, unless `replace: true`.
 - Parent Array: the new type is pushed; `path` ends with its index.
+- Watching an Array (own `observe` on a nested Array): one yjs Item can hold several values (consecutive pushes of one client merge; a client that resyncs gets a whole run in one Item). Read `event.changes.added` / `deleted` per `item.content.arr` entry (`flatMap`), or re-read the whole Array; never one value per Item (the c-chat "ghost" bug, dcn-chat c-chat.md).
 - Nested data is plain (untrusted) like all CRDT data. Encrypt values with dcn-agent-doc `encrypt`.
 - Test: `tests/agent-api.test.mjs` (guard; nested types made at alice, written at bob; two clients, each its own browser context like a private window, create their own log in one task Map at the same time and push in parallel: merged on both sides).

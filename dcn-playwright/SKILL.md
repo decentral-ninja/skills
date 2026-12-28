@@ -11,13 +11,14 @@ description: Base for the decentral.ninja (DCN) user skills under Playwright. La
 |---|---|
 | `DCN_URL` | `process.env.DCN_URL` or `https://decentral.ninja` |
 | `launch({ headless, localOnly })` | Chromium. `localOnly`: every host except localhost / 127.0.0.1 / *.local is unresolvable (no public providers, trackers, gateways) |
-| `openRoom(browser, { room, websocketUrl, timeout })` | One user = one new context (own localStorage, keys, uid). Waits for `yjs-load="true"`, `chat-a-input` and the stored room (`waitRoomStored`). Returns `{ context, page, errors }`; `errors` collects page errors except `KNOWN_PAGE_ERRORS` |
+| `openRoom(browser, { room, websocketUrl, timeout, beforeEnter })` | One user = one new context (own localStorage, keys, uid). `beforeEnter(context)` runs before the page loads (e.g. `routeWebSocket` to force a resync). Waits for `yjs-load="true"`, `chat-a-input` and the stored room (`waitRoomStored`). Returns `{ context, page, errors }`; `errors` collects page errors except `KNOWN_PAGE_ERRORS` |
 | `openProfile(profileDir, { room, websocketUrl, headless, localOnly })` | One user with a lasting identity (persistent profile: uid, nickname, keys, rooms survive restarts), for bots and agents. One process per profile; the profile holds private keys: never commit, log or share it. Returns `{ context, page, errors, close }` |
 | `waitRoomStored(page)` | c-rooms stores the active room a moment after `yjs-load`; room skills need it |
 | `waitConnected(page)` | `a-icon-reload[is-connected-to-providers="true"]` |
 | `randomRoom(label)` | `chat-<label>-<uuid>` |
+| `resyncSocket()` | a user who is away and resyncs: `open(room, { beforeEnter })`, then `hold()` (drop what the server sends) and `resync()` (close the sockets: every missed change arrives in one sync update) |
 | `startTracker(port)` | local WebTorrent tracker (`bittorrent-tracker`, WebSocket only) |
-| `startLocalDcn({ tracker })` | everything for a local test: y-websocket from `DCN_REPO` (or `DCN_WEBSOCKET_URL`), optional tracker, a `localOnly` browser when `DCN_URL` is localhost. `open(room)` opens one more user, `close()` stops all |
+| `startLocalDcn({ tracker })` | everything for a local test: y-websocket from `DCN_REPO` (or `DCN_WEBSOCKET_URL`), optional tracker, a `localOnly` browser when `DCN_URL` is localhost. `open(room, { beforeEnter })` opens one more user, `close()` stops all |
 | `KNOWN_PAGE_ERRORS` | page errors from documented DCN mismatches; remove an entry once fixed |
 
 ## Rules for user skills
@@ -47,5 +48,7 @@ Learned in `decentral-ninja/agent-bridge` (2026-12):
 cd <skills folder>
 DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test --test-concurrency=2 */tests/*.test.mjs
 ```
+
+Probes for suspected bugs (`probes/`, offline, `*_FIX` env to test a fix): techniques in `references/probe-techniques.md`.
 
 Node 24 needs file paths (a folder argument fails). `DCN_DEBUG=1` prints page errors with stacks and console errors. `DCN_STRICT=1` also collects the `KNOWN_PAGE_ERRORS`. `DCN_OVERRIDES=<dir>` serves DCN files from `<dir>` (same paths as the repo, e.g. `<dir>/src/es/chat/es/components/atoms/Input.js`) and blocks service workers: tests a fix proposal without touching the DCN checkout. `DCN_OVERRIDES_SW=1` keeps the service worker (DCN then streams files instead of building blobs). `npm install` once (`playwright`, `bittorrent-tracker`; Chromium via `npx playwright install chromium`).

@@ -25,5 +25,6 @@ await deleteMessage(page, timestamp) // m-chat chat-m-message[timestamp="t_<time
 ## Notes
 
 - Rejects for someone else's message (`isSelf` false). `forceDelete` (delete any message) is a developer action of c-chat, not a user skill.
+- **Many or old messages:** the example finds the message by its rendered `chat-m-message`, which exists only near the view (lazy list, `dcn-user-read-messages`). For a batch, take the TextObjs from `getAll()` (`dcn-user-read-messages`) and dispatch `chat-delete` { ...textObj } on any element inside `c-chat`, e.g. `chat-a-input`: the event bubbles to c-chat's listener (`controllers/Chat.js:357`), which deletes own messages and key requests, any message only with `forceDelete` (`:242`). Tested 2026-12-28: batches of 40 and 59 showed live in an open client (one ghost, `dcn-chat` m-chat.md → Mismatches).
 - Files of the message: c-webtorrent deletes them unless pinned (`dcn-files` c-webtorrent.md).
 - Test: `tests/delete-message.test.mjs`.

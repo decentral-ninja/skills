@@ -33,6 +33,33 @@ await browser.close()
 
 `sendMessageInDcn(input, options)` in `scripts/send-message.mjs` is the part that runs inside DCN; `sendMessage(page, text, options)` hands it to Playwright. Keep the page open until other users got the message (it syncs through the room's providers).
 
+## Text layout
+
+DCN shows the text as plain text, not Markdown: `**bold**`, `# head`, `- [ ]` and tables stay raw characters.
+
+| | |
+|---|---|
+| Line breaks | Shown: `white-space: pre-line` (`chat/es/components/molecules/message/Message.js:384`) |
+| Spaces, indents | Collapse to one space: no alignment, no indented lists, no ASCII tables |
+| Links | `http(s)://` URLs turn clickable, but only when the text holds no `<` (`Message.js:705-720`); magnet links turn into a webtorrent view |
+
+Plain-text style that works (as in Slack, WhatsApp, IRC):
+
+- An emoji at the line start as label or bullet (🔐 ✅ ❌ ⏳ ❓ ▶️ 💡 📄), not `-` or `*`.
+- One blank line between blocks, no indent.
+- Short `label: value` lines, or `·` to join short parts on one line.
+- Links on their own line; replace `<` with `‹` so links stay clickable.
+- Tables, code, long or styled text: upload a formatted `.html` file (`dcn-user-upload-files`) and send one line about it.
+
+Example, an agent's permission request:
+
+```
+🔐 Permission abc123 · Edit
+📄 /path/to/file
+💡 why the agent needs it
+✅ y · ❌ n · 🔍 more · ❓ reply with a question
+```
+
 ## Notes
 
 - An empty text is not sent: `c-chat` ignores it, so the skill rejects right away.

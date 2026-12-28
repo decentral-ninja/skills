@@ -24,5 +24,6 @@ await setDefaultKey(page, '')    // unencrypted
 ## Notes
 
 - `dispatch: true` keeps the `yjs-default-key` broadcast for the other views (c-keys `respond` only resolves without it, `Keys.js:279`).
+- **The default key is per room:** it is stored on the room's entry (`merge-active-room` { `defaultKey` }, yjs `controllers/Keys.js:370-381`), while the keys themselves are per origin (`chat-keys`). So a room you just opened or joined has none, even if you hold keys, and everything goes out plain. Set it right after opening a room that should be encrypted; then messages and uploads are encrypted without naming a key each time (seen 2026-12-26: posts in a new admin room would have gone out plain).
 - One message can still pick its own key: `dcn-user-send-message` `encrypt` / `noDefaultEncryption`.
 - Test: `tests/set-default-key.test.mjs`.

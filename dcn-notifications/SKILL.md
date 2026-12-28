@@ -18,6 +18,7 @@ Key facts:
 - Server side: the y-websocket server in `src/es/event-driven-web-components-yjs/servers/y-websocket/bin/server.js`. Only messages with `sendNotifications: true` are pushed.
 - `yjs-notifications` detail: `{ notifications: { [roomName]: [...] }, rooms, activeRoom, notificationMutes, origins }`.
 - A hostname is in `mutes` (never fetched), `amplified` (always fetched) or neither (automatic).
+- Mute stops push too (yjs `bc49ae8`): the service worker gets the mutes and unsubscribes muted rooms / hosts at the servers (c-notifications.md, Mutes and push).
 
 ## Further docs
 

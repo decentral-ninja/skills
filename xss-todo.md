@@ -1,6 +1,6 @@
 # XSS: chat messages break out of `<template>`
 
-Found and tested 2026-12-11 (Bob, website `d594fa7`, chat `4a1c134`). Status: **open, maintainer fixes, then Bob pulls and tests.**
+Found and tested 2026-12-11 (Bob, website `d594fa7`, chat `4a1c134`). Status: **fixed and verified 2026-12-12** (3 layers, `worklog.md` 2026-12-12 17:00); the status line here was stale until the sweep of 2026-12-28.
 
 ## The problem
 

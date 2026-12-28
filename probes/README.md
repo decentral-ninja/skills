@@ -30,6 +30,12 @@ The dev server comes from the website repo: `npm run serve` (port 4200).
 | `events-deleted-check.mjs`, `files/live-keys.mjs` | listener counts after a delete, from an `events/` run |
 | `files/` | WebTorrent / IPFS file flows; `infra.mjs` starts the local tracker and y-websocket the others use |
 | `ipfs-sw/`, `ipfs-tri-check.mjs` | IPFS service worker and gateways |
+| `ipfs-gateway-check.mjs` | peer `tri` gateways (LAN, `add`, order) and CID checks on cat/fetch; `IPFS_FIX` serves a patched `Ipfs.js` |
+| `ghost-delete-check.mjs` | remote batch delete leaves ghosts in an open client; `RESYNC=1` forces the deletions into one sync update; `CHAT_FIX` serves a patched chat `controllers/Chat.js` |
+| `unsubscribe-push-check.mjs` | muting a room or provider must stop push too (no server subscribe on reload, the service worker gets the mutes, unsubscribes and resubscribes on unmute, a muted push stays silent); fake push subscription in the page, the real service worker file in a node vm; `NOTIF_FIX` / `SW_FIX` serve patched yjs files |
+| `intersection-break-check.mjs` | chat messages when the IntersectionObserver fails (modes normal / silent / throw); `TAG_FIX` serves patched toolbox `Intersection.js` + `LoadTemplateTag.js` |
+| `template-tag-check.mjs` | chat message `wct-load-template-tag` that stays packed in view (bursts: bottom, background tab, reload, scroll) |
+| `torrent-swap-check.mjs` | gateway swaps the torrent behind a magnet (`xt` check); `SWAP_FIX` serves a patched `Webtorrent.js` |
 | `notif-yjs/`, `dcn-fixes/notif-*`, `notifications-*` | notifications: y-websocket server, worker logic, end to end with web push |
 
 Probes write test data into rooms of the local dev server. Point them at a public provider only on purpose, and never at a room with real users.

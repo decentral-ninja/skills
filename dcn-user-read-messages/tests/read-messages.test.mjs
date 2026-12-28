@@ -2,7 +2,7 @@
 // Decrypting is covered by the key skills' tests (dcn-user-request-key: bob reads the message once he got the key).
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { startLocalDcn, randomRoom } from '../../dcn-playwright/scripts/dcn.mjs'
+import { startLocalDcn, randomRoom, resyncSocket } from '../../dcn-playwright/scripts/dcn.mjs'
 import { sendMessage } from '../../dcn-user-send-message/scripts/send-message.mjs'
 import { generateKey } from '../../dcn-user-generate-key/scripts/generate-key.mjs'
 import { readMessages, waitForMessage } from '../scripts/read-messages.mjs'
@@ -42,6 +42,36 @@ test('wait for a message: started before it is sent (yjs-chat-update), and the t
   const found = await waiting
   assert.deepEqual([found.timestamp, found.uid], [sent.timestamp, sent.uid])
   await assert.rejects(waitForMessage(bob.page, { text: 'never sent' }, { timeout: 2000 }), /no message .* within 2000 ms/)
+  assert.deepEqual([...alice.errors, ...bob.errors], [])
+})
+
+// A user who was away gets the missed messages in ONE sync update, where Yjs can hand over a run of one client's messages as one Item.
+// readMessages (getAll) and the rendered list must have every one; getAdded too (before chat 2ce14c2 it folded a run into one message).
+test('messages that arrive while away come in complete', { timeout: 240000 }, async () => {
+  const room = randomRoom('read-away')
+  const n = 12
+  const socket = resyncSocket()
+  const alice = await dcn.open(room)
+  const bob = await dcn.open(room, { beforeEnter: socket.beforeEnter })
+  await bob.page.locator('m-chat').evaluate(() => {
+    self.__added = 0
+    ;(self.Environment?.activeRoute || document.body).addEventListener('yjs-chat-update', async event => {
+      if (event.detail?.added) self.__added += (await event.detail.getAdded()).length
+    })
+  })
+  socket.hold()
+  const sent = []
+  for (let i = 1; i <= n; i++) sent.push(await sendMessage(alice.page, `while away ${i} / ${n}`, { noDefaultEncryption: true }))
+  await socket.resync()
+
+  await waitForMessage(bob.page, { timestamp: sent.at(-1).timestamp })
+  const fromAlice = (await readMessages(bob.page)).filter(message => message.uid === sent[0].uid)
+  assert.deepEqual(fromAlice.map(message => message.timestamp), sent.map(message => message.timestamp))
+  const inList = () => bob.page.locator(`chat-m-message[uid='${sent[0].uid}'], wct-load-template-tag[uid='${sent[0].uid}']`).count()
+  const end = Date.now() + 15000
+  while (await inList() < n && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 500))
+  assert.equal(await inList(), n, 'rendered list')
+  assert.equal(await bob.page.evaluate(() => self.__added), n, 'getAdded total')
   assert.deepEqual([...alice.errors, ...bob.errors], [])
 })
 

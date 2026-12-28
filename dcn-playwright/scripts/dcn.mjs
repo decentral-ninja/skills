@@ -67,15 +67,41 @@ export function roomUrl ({ base = DCN_URL, room, websocketUrl }) {
 /**
  * One DCN user = one browser context (own localStorage, keys, uid). Resolves when c-event-driven-yjs loaded the room and chat-a-input exists.
  * @param {import('playwright').Browser} browser
- * @param {{ base?: string, room: string, websocketUrl?: string, timeout?: number }} options
+ * `beforeEnter(context)` runs before the page loads, e.g. to install `context.routeWebSocket` (dcn-playwright references/probe-techniques.md).
+ * @param {{ base?: string, room: string, websocketUrl?: string, timeout?: number, beforeEnter?: (context: import('playwright').BrowserContext) => Promise<void> | void }} options
  */
-export async function openRoom (browser, { timeout = 90000, ...options }) {
+export async function openRoom (browser, { timeout = 90000, beforeEnter, ...options }) {
   const overrides = overrideFiles()
   // DCN_OVERRIDES_SW=1 keeps the service worker (its first fetch of each file goes through the route; later loads may come from its cache)
   const context = await browser.newContext(overrides.size && !process.env.DCN_OVERRIDES_SW ? { serviceWorkers: 'block' } : {})
   await routeOverrides(context, overrides)
+  if (beforeEnter) await beforeEnter(context)
   const page = await context.newPage()
   return { context, page, errors: await enterPage(page, { timeout, ...options }) }
+}
+
+/**
+ * A user who is "away" and then resyncs: pass `beforeEnter` to openRoom / open. `hold()` drops everything the server sends to this user,
+ * `resync()` lets it through again and closes the websockets, so y-websocket reconnects and gets every missed change in ONE sync update
+ * (`context.setOffline` does not cut an open websocket).
+ * @return {{ beforeEnter: (context: import('playwright').BrowserContext) => Promise<void>, hold: () => void, resync: () => Promise<void> }}
+ */
+export function resyncSocket () {
+  let holding = false
+  const routes = []
+  return {
+    beforeEnter: context => context.routeWebSocket(/^wss?:\/\//, ws => {
+      const server = ws.connectToServer()
+      routes.push(ws)
+      ws.onMessage(message => server.send(message))
+      server.onMessage(message => { if (!holding) ws.send(message) })
+    }),
+    hold: () => { holding = true },
+    resync: async () => {
+      holding = false
+      for (const ws of routes.splice(0)) await ws.close()
+    }
+  }
 }
 
 /**
@@ -200,7 +226,7 @@ export async function startLocalDcn ({ tracker = false } = {}) {
     browser,
     websocketUrl,
     trackerUrl: trackerServer?.url,
-    open: room => openRoom(browser, { room, websocketUrl }),
+    open: (room, options = {}) => openRoom(browser, { room, websocketUrl, ...options }),
     close: async () => {
       await browser.close()
       await trackerServer?.close()

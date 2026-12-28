@@ -24,4 +24,5 @@ await muteNotifications(page, { roomName: 'chat-noisy-room', mute: false })
 ## Notes
 
 - Unmuting a hostname also fetches its notifications again.
+- Push follows the mute (yjs `bc49ae8`, 2026-12-28): the service worker unsubscribes the muted room / host at the servers and subscribes it again on unmute (dcn-notifications c-notifications.md, Mutes and push). With older yjs, a mute only stopped the fetch and push kept coming. The skill's test checks the stored mutes, not the push (headless has no push service): `probes/unsubscribe-push-check.mjs` covers that.
 - Test: `tests/mute-notifications.test.mjs`.

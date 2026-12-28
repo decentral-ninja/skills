@@ -45,7 +45,7 @@ Settings, all from the environment: `DCN_AGENT_NAME` (nickname `🤖{AI}-<name>`
    ```
 
    The hooks are event driven, the `timeout` values are only guards. Claude Code fires each hook on its own event (prompt, tool call, permission ask, turn end). The mirror hook drops one inbox file and exits: `10` s only kills a stuck process. The approve hook waits on events, no polling: `fs.watch` on `read/` (the session's watch writes each new message to `new.jsonl`), and the `pending-<token>.json` file the mirror hook removes when the terminal decides first (`approve-hook.mjs:131`). Its time values: `3600` s is Claude Code's limit for the hook process (a hook can't wait unlimited, a lower one kills the wait early), and `WAIT_MS` (59 min, `approve-hook.mjs:22`) ends the hook just before that, so it still deletes its DCN request (a kill would leave it in the room).
-4. Let your harness wake you on each new line in `<inbox>/read/new.jsonl` (a file watch), and answer through the inbox (`reply` with `clearProgress: true` for the turn's answer; the mirror hook does that for Claude Code).
+4. Let your harness wake you on each new line in `<inbox>/read/new.jsonl` (a file watch). On every wake, read all lines since the last one you handled, not only the line that woke you: a harness may batch or drop wake events (seen 2026-12-26: three messages in the file, no wake). Answer through the inbox (`reply` with `clearProgress: true` for the turn's answer; the mirror hook does that for Claude Code).
 
 Test: `tests/agent-room.test.mjs` (local DCN, the session as its own process next to a human user: hear, reply, progress, key offer + window, role-gated `rooms`, approvals by reply / next plain answer / wrong key / terminal first, progress per room: two rooms side by side, the answer clears both).
 
@@ -57,18 +57,19 @@ Test: `tests/agent-room.test.mjs` (local DCN, the session as its own process nex
 4. **Nickname and key names** follow `dcn-core` → Scripts and AIs in the chat: `🤖{AI}-<name>`, keys `🤖{AI}-<name>-<context>`.
 5. **Onboarding with the human:** a unique room (or self-hosted providers, AGENTS.md 3), the roles and their keys (AGENTS.md 3b), the admin key for approvals.
 6. **Stop it last:** the turn-end mirror (Claude Code `Stop` hook) runs after the turn, so a session stopped inside the turn never posts the last answer, and it shows up only in the harness. Post the final answer yourself (`reply`), wait until the session has sent it, then send `stop`. Or say in the goodbye that the session goes down now.
-7. **Restart only with pre-allowed commands:** while the session is down, a permission request can't reach DCN, so it waits for the terminal. Restart in plain steps that need no approval (inbox `stop`, a background wait on the process, then the start script alone), or tell your human first.
+7. **Restart from outside the agent's process tree:** a session started from inside an agent turn is a child of the harness, and some harnesses kill the whole tree (cgroup) when they end or archive that session, so the DCN session dies with them (seen 2026-12-26). Run it under a supervisor instead (e.g. a systemd user unit), and restart through it (`systemctl --user restart <unit>`, launched with `systemd-run --user` so the restart doesn't die with the caller). While the session is down, a permission request can't reach DCN and waits for the terminal: ask for the approvals the restart needs before you stop it, or tell your human first.
+8. **DCN as the only interface (no terminal):** a headless run (`claude -p`) denies every permission ask at once, a hook can't hold it. So a host process runs the agent session instead (Claude Agent SDK `query()`, its `canUseTool` callback posts the request to DCN and waits for the keyed answer). The host also feeds the watched messages as prompts: only keyed ones whose role allows tasks, one turn at a time, queued while a turn runs. A message that answered a permission request is no prompt: skip it (else the agent gets a lone "y" as a task). Messages written while the host was down: on start, read since the last handled timestamp and hand them over as **one** batch prompt, so an old "y" decides nothing.
 
 ## Show the human things
 
-- **Short text:** a chat message. DCN shows Markdown as plain text, so keep it readable as text: short lines, lists, no tables.
+- **Short text:** a chat message. DCN shows plain text, no Markdown: layout per `dcn-user-send-message` → Text layout (short lines, emoji bullets, no tables).
 - **Documents to read or review** (a skill, a plan, a diff): render the Markdown to one self-contained `.html` (inline CSS, light / dark, no network) and upload it (`dcn-user-upload-files`). DCN shows uploaded `.html` in a sandboxed iframe, readable on a phone. Never paste long Markdown as a message.
 - **Answer as a reply** to the message you answer.
-- **Keep or clean the room, as your human wants:** some keep all communication as their log, even every progress message (or archive it); others want a clean room. Find out in the onboarding. Like roles, this is your construct, not DCN logic. Cleaning means: delete your own posts once they are answered and done; never a post whose discussion is still open (repost open points as new). Another user's messages only on their keyed request (constitution rule 4).
+- **Keep or clean the room, as your human wants:** some keep all communication as their log, even every progress message (or archive it); others want a clean room. Find out in the onboarding. Like roles, this is your construct, not DCN logic. Cleaning means: delete your own posts once they are answered and done; never a post whose discussion is still open (repost open points as new). Another user's messages only on their keyed request (constitution rule 4). Cleaning an approval means the whole exchange: the request, your detail replies ("more", answers to questions) and the human's answers (their messages via a keyed `delete-for`, authorized by that same answer). Read what to delete from the CRDT (TextObjs, `dcn-user-read-messages`), never from the rendered list: it renders lazily, a DOM-based clean misses the older messages.
 
 ## Mirror the agent's harness
 
-When the human also talks to the agent outside DCN (terminal, another UI), mirror that conversation into the admin room, so DCN shows everything. **Always the admin room with the admin key, never the turn's room:** a turn started by a message in another room (e.g. a support question) would otherwise carry the agent's internal summary and tool calls there.
+When the human also talks to the agent outside DCN (terminal, another UI), mirror that conversation into the admin room, so DCN shows everything. **Always the admin room with the admin key, never the turn's room:** a turn started by a message in another room (e.g. a support question) would otherwise carry the agent's internal summary and tool calls there. The admin room follows the **work**: when you and your human open a room for one piece of work (e.g. a lab room for tests), its progress and permission requests go there, so everything about that work stays in one room. Pick it on purpose (e.g. an `admin-room` setting the hooks read, default the main room), never automatically from the turn. A new room has no default key: set it right after opening (`dcn-user-set-default-key`), else your posts there go out plain unless each one names its key. Its roles need no setup: roles bind to the key epoch, not the room.
 - the human's prompt from the harness and the agent's answer, each as one message;
 - the progress message while the agent works (below);
 - permission requests (below).
@@ -92,6 +93,7 @@ Answer in the chat either way (constitution rule 5): what was done, or why not.
 2. Work. Keep **one** progress message (below) in the turn's room, encrypted with the turn's key. Exception: a room with outsiders (support room, below): the internal progress goes to the admin room, the outsiders see only one short "⏳ answer in progress" message (same rules: one at a time, replaced by the answer).
 3. Answer in the turn's room, encrypted with the turn's key (the asker holds it; a room without default key would otherwise get it plain), as a reply. The answer replaces the progress message.
 4. After that answer, further progress belongs to the next answer: its key and room (e.g. a report to the admin).
+5. Messages that arrive while you work, wait in progress or wait for an approval: answer them right after the turn, oldest first, each as its own reply. Never drop them because a newer one came.
 
 ## Progress message
 
@@ -105,7 +107,7 @@ One short "⏳ what I do now" message per turn **and room**, never a stream.
 ## Permission approval from the chat
 
 The agent's harness asks before risky tool calls; the human can answer in DCN instead of the terminal.
-1. Post the request in a room your admin reads and guests don't (e.g. the session's main room; guests must not read what will run): what will run, plus a short token (random, a few hex chars). The approval is bound to the admin key's role, not to the room: an answer counts from any room.
+1. Post the request in a room your admin reads and guests don't (e.g. the session's main room; guests must not read what will run): one item per line, the tool, the target (command, file) and the purpose, plus a short token (random, a few hex chars). Keep it short; "more" as answer gets the full details as a reply. A question as answer (not an answer word) pauses the wait: answer the question (a small helper can, while the agent's turn is frozen on the ask), then keep waiting. Don't mark that question as consumed: it is a normal message too and must still reach the agent after the turn (a message the human wrote during an approval got lost that way, 2026-12-28). The approval is bound to the admin key's role, not to the room: an answer counts from any room.
 2. Accept an answer that passes the check above (role task `approve`) and is addressed to this request, in this order:
    - a **reply** to the request message, or the **token** in the text: the answer word anywhere ("yes", "y 3ccd97", "👍");
    - else the **next plain message**, only while this is the one open request, the message is nothing but answer words, and it is newer than the request.
@@ -113,6 +115,8 @@ The agent's harness asks before risky tool calls; the human can answer in DCN in
 4. Answer words: yes / y / ok / allow / 👍 / ✅ … and no / n / deny / 👎 / ❌ …; both or neither = unclear. Addressed but unclear: reply with a short "allow or deny?" hint, never stay silent.
 5. Whoever decides first wins (terminal or chat). No short timeout: a request that vanishes after a few minutes looks like it was never posted; keep it until one side decides. Decided elsewhere, or the turn moved on: stop waiting and delete the request. Delete it after every decision too; the human's answer stays visible.
 6. The agent's session can't post: don't wait for the chat, leave it to the terminal.
+
+Fewer asks: plan a turn so the steps that need approval come together, prefer pre-allowed tools (and let the hook allow safe, checkable cases itself before it posts, e.g. a `cp` whose every resolved path lies inside the allowed working folders, no shell metacharacters; never a broad pattern), and if several asks are unavoidable, tell your human in one message first. Each ask is a message they answer, often from a phone.
 
 Most harnesses ask one permission at a time, also for parallel tool calls: one session has one open request. Several open requests come from several sessions or agents in one room.
 
