@@ -1,9 +1,28 @@
 ---
 name: dcn-user-set-keep-alive
-description: Set how long a websocket provider (y-websocket server) keeps a decentral.ninja (DCN) room after the last client left, as a user: `?keep-alive=<ms>` on the provider URL, connected again like the provider card's "save changes & connect". Use when a script, test or agent should make a room live longer (offline delivery), shorter, or vanish from a server once everybody left.
+description: Set how long a y-websocket server keeps a decentral.ninja (DCN) room after the last client left, as a user: `?keep-alive=<ms>` on the provider URL, like the provider card's "save changes & connect". Use when a room should live longer (offline delivery), shorter, or vanish once everybody left.
 ---
 
 # Set keep-alive
+
+## Card
+
+**Does:** sets how long a websocket server keeps a room after the last user left.
+**Use when:** a room should live longer (messages reach users who were offline), shorter, or vanish once everybody left.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Set: `await setKeepAlive(page, { provider: 'websocket.peerweb.site', keepAlive: 10 * 24 * 3600000 })` from `scripts/set-keep-alive.mjs`. That is 10 days in ms.
+3. `keepAlive: 0`: the room goes as soon as it is empty.
+
+**Expect:** `{ websocketUrl, webrtcUrl, href }`. `href` is the connected URL with the new value.
+
+**Note:** each server has its own value. The last user who connects sets it for everybody. Forever (a value that is not a number) works only on servers that allow it.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-set-keep-alive/tests/set-keep-alive.test.mjs` → `ℹ fail 0`.
+**More:** the details below. Room lifetime: `dcn-providers`.
+
+## Details
 
 | | |
 |---|---|

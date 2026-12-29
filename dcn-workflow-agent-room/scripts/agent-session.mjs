@@ -78,7 +78,8 @@ mkdirSync(readDir, { recursive: true })
 // one session per profile / inbox: the hooks and start.sh check this pid
 const pidFile = join(inbox, 'session.pid')
 try {
-  if (process.kill(Number(readFileSync(pidFile, 'utf8')), 0)) throw new Error(`a session runs already (pid in ${pidFile})`)
+  // the pid file survives a reboot: a reused pid of another process is no session
+  if (readFileSync(`/proc/${Number(readFileSync(pidFile, 'utf8'))}/cmdline`, 'utf8').includes('agent-session.mjs')) throw new Error(`a session runs already (pid in ${pidFile})`)
 } catch (error) {
   if (error.message.startsWith('a session')) throw error
 }

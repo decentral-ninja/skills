@@ -5,6 +5,25 @@ description: Add a key to decentral.ninja (DCN) from a key file, like "Upload ke
 
 # Upload a key file
 
+## Card
+
+**Does:** adds a key from a key file, straight from disk into the browser. Your Node code never holds the file text.
+**Use when:** you got a key file and should read the messages and files encrypted with it.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Upload: `const { epoch, isDefault } = await uploadKey(page, '/path/to/key-file')` from `scripts/upload-key.mjs`.
+
+**Expect:** `{ epoch, publicName, privateName, isDefault }`. A broken file gives an error message.
+
+**Warning:** upload only key files you trust. The skill skips the key whitelist and keeps what the file claims about the key.
+**Note:** in a room without a default key, the uploaded key becomes the default. Unset it with `dcn-user-set-default-key`.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-upload-key/tests/upload-key.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `yjs-get-active-room-default-key`, then `yjs-set-key` { keyContainer: <file text>, dispatch: true, acceptAnyKey: true, setActiveRoomDefaultKey: <room has no default key> }, the same detail as `molecules/dialogs/KeysDialog.js:109` |

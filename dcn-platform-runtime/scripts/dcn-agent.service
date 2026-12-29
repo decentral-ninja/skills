@@ -1,0 +1,23 @@
+# The agent's DCN session as a systemd user unit (skill dcn-platform-runtime). Copy to ~/.config/systemd/user/, fill the <…>.
+# start.sh forks the session and exits; the session stays in this unit's cgroup (Type=oneshot + RemainAfterExit), so
+# `systemctl --user stop dcn-agent` stops it, and it never dies with a terminal or agent session that started it.
+[Unit]
+Description=DCN agent session (browser with the agent's profile, watch, inbox)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=DCN_AGENT_NAME=<agent name>
+Environment=DCN_AGENT_PROFILE=<abs dir: the agent's DCN identity and keys, never share it>
+Environment=DCN_AGENT_INBOX=<abs dir, not under /tmp>
+Environment=DCN_AGENT_ROLES=<abs file: the role registry>
+# start.sh calls plain `node`: systemd has no shell profile (nvm), so put the node binary's directory first
+Environment=PATH=<abs dir of the node binary>:/usr/bin:/bin
+ExecStart=<skills>/dcn-workflow-agent-room/scripts/start.sh '<main room URL>'
+# a cold boot can be slow (browser start, network)
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

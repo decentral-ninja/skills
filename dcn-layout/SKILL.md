@@ -1,11 +1,31 @@
 ---
 name: dcn-layout
-description: decentral.ninja (DCN) page layout and shared icon atoms. o-header (open / close / toggle-once with the logo, a-logo-click, a-logo-animationiteration), o-body (main scroll, main-scroll, get-main-scroll-el, scroll-icon-show-event, a-scroll), o-footer (decentral.ninja link with the current path), a-logo (SVG logo, favicon mode, click / load / animationiteration events), a-loading (spinner, loading-default- namespace), a-scroll, a-icon-chat, a-icon-reload (reload on connection problems, hint-reload), a-icon-states (state / counter icon switcher), a-icon-combinations, chat-a-glide-to-reveal (key digits), the SetStringDialog prototype. Use for page layout, header / body / footer behavior, scrolling the chat, the logo, loading spinners or the state icons in DCN.
+description: decentral.ninja (DCN) page layout and shared atoms. o-header, o-body (main scroll), o-footer, a-logo, a-loading, a-scroll, a-icon-reload, a-icon-states, chat-a-glide-to-reveal, the SetStringDialog prototype. Use for page layout, header / body / footer, chat scrolling, logo, spinners or state icons.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN layout: organisms and shared atoms
+
+## Card
+
+**Does:** documents DCN's page layout (header, body, footer) and the shared icon atoms.
+**Use when:** you change or need to understand the page frame, chat scrolling, the logo, spinners or state icons.
+
+**Find:**
+- Header, body (scrolling), footer: `references/o-header.md`, `references/o-body.md`, `references/o-footer.md`.
+- Logo, spinner, icons: `references/a-logo.md`, `references/a-loading.md`, `references/a-icon-reload.md`, `references/a-icon-states.md`.
+- The one-input dialog prototype: `references/set-string-dialog.md`.
+- All tags: the table below.
+
+**Key facts:**
+- The organisms move their light DOM children into one `header`, `main` or `footer` element in the shadow root.
+- Website atoms live in `src/es/components/atoms/` of the website repo.
+
+**Check:** claims against the code. Events: `dcn-core/references/events.md`.
+**More:** the details below.
+
+## Details
 
 | Tag | Where | Does | Reference |
 |---|---|---|---|

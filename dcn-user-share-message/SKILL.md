@@ -5,6 +5,25 @@ description: Get the share link of a decentral.ninja (DCN) message as a user (th
 
 # Share a message link
 
+## Card
+
+**Does:** makes a link that opens the room scrolled to one message.
+**Use when:** a script, test or agent should point someone to one message.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Get the link: `const { link } = await shareMessage(page, timestamp)` from `scripts/share-message.mjs`. The message must be in the active room.
+3. Optional image: `dcn-user-qr-code`.
+
+**Expect:** `{ roomName, timestamp, link }`. `link` is the room link plus `#t_<timestamp>`.
+
+**Note:** the skill does not post the link. To post it, send it as text (`dcn-user-send-message`). An encrypted message stays encrypted: the opener needs the key.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-share-message/tests/share-message.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `yjs-get-chat-event-detail` (the message must be in the active room), `yjs-take-snapshot`, `yjs-merge-active-room` { locationHref } on `chat-a-input` (`molecules/dialogs/MessageDialog.js:176` → `ShareDialog.js:243`) |

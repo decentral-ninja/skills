@@ -1,11 +1,31 @@
 ---
 name: dcn-notifications
-description: decentral.ninja (DCN) push notifications. c-notifications (yjs-subscribe-notifications, yjs-unsubscribe-notifications, yjs-send-notification, yjs-request-notifications, yjs-notifications, yjs-mute-notifications, yjs-unmute-notifications, muted / amplified hostnames, chat-notifications storage, VAPID key, service worker messages, y-websocket server /subscribe, /unsubscribe, /get-notifications). Use for notification counts per room, muting, or push setup in DCN.
+description: decentral.ninja (DCN) push notifications. c-notifications (yjs-subscribe / unsubscribe / mute / unmute-notifications, yjs-notifications, muted / amplified hostnames, VAPID, service worker, y-websocket /subscribe, /get-notifications). Use for notification counts per room, muting, or push setup.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN notifications: c-notifications
+
+## Card
+
+**Does:** documents DCN's push notifications: the controller `c-notifications` and the bell `chat-m-notifications`.
+**Use when:** you change or need to understand push, unread counts per room, or muting.
+
+**Find:**
+- Subscribe, fetch, count, mutes and push: `references/c-notifications.md`.
+- The bell with counter: `references/chat-m-notifications.md`.
+
+**Key facts:**
+- It subscribes only after a user gesture: the first click on `document.body`.
+- The y-websocket server pushes only messages with `sendNotifications: true`.
+- Mute also stops push: the service worker unsubscribes the muted room or host at the servers.
+
+**Do it as a user:** `dcn-user-mute-notifications`.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 | Tag | Where | Does | Reference |
 |---|---|---|---|

@@ -1,9 +1,33 @@
 ---
 name: dcn-agent-api
-description: Make a nested Yjs type (Y.Map, Y.Array or Y.Text) inside an agent's own `agent-<name>` type in a decentral.ninja (DCN) room, by dispatching `yjs-api`. It is set into a key of a parent Map or pushed into a parent Array, and returns its path for dcn-agent-doc. Use when an agent needs structured shared data (one Map per task, a log per agent). Never for c-chat / c-users data (sacred).
+description: Make a nested Yjs type (Y.Map, Y.Array, Y.Text) inside an agent's own `agent-<name>` type in a decentral.ninja (DCN) room, by `yjs-api`; returns its path for dcn-agent-doc. Use when an agent needs structured shared data (a Map per task, a log per agent). Never for c-chat / c-users data.
 ---
 
 # Agent API (nested types)
+
+## Card
+
+**Does:** makes a nested Map, Array or Text inside an agent's own `agent-<name>` type in a room.
+**Use when:** an agent needs structured shared data, e.g. one Map per task, one log per agent.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Make it: `const task = await agentApi(page, { name: 'agent-tasks', create: 'Map', key: 't1' })` from `scripts/agent-api.mjs`.
+3. Write into it with `dcn-agent-doc`, using `path: task.path`.
+
+**Expect:** `{ created, path, kind }`.
+
+**Rules:**
+- Only names that start with `agent-`. Never touch c-chat or c-users data (AGENTS.md section 1, rule 2).
+- `create` is only `Map`, `Array` or `Text`.
+- In a parent Map, `key` is required. Something else under that key: the skill throws, unless `replace: true`.
+
+**Never:** trust plain values. Every room member can write them. Encrypt with `dcn-agent-doc` `encrypt`.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-agent-api/tests/agent-api.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
 
 | | |
 |---|---|

@@ -20,7 +20,7 @@ test('guard: only below agent- types, only Map / Array / Text', { timeout: 18000
   assert.deepEqual(alice.errors, [])
 })
 
-// Two clients (own browser contexts, like a private window) working on one task at the same time (Weedshaker 2026-12-26): each
+// Two clients (own browser contexts, like a private window) working on one task at the same time: each
 // agent creates its own log Array in the shared task Map and pushes into it in parallel; the CRDT merges, both see both logs.
 test('two agents, one task: a log per agent, written in parallel, merged on both sides', { timeout: 240000 }, async () => {
   const room = randomRoom('agent-api-talk')

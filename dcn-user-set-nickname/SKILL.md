@@ -5,6 +5,25 @@ description: Change the own nickname in decentral.ninja (DCN) as a user, by disp
 
 # Set the nickname
 
+## Card
+
+**Does:** changes your own nickname. Your next messages carry it, and others see it on your user.
+**Use when:** a script, test or agent should show under a name in a room.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Set: `await setNickname(page, '🤖{AI}-Bob')` from `scripts/set-nickname.mjs`.
+
+**Expect:** `{ nickname, attempts }`. `attempts` above 1: the first set got lost and the skill set it again.
+
+**Rule:** a script or AI always shows `🤖{AI}-<agent name>`, no spaces (`dcn-core` → Scripts and AIs in the chat).
+**Note:** nicknames are self-declared. They prove nothing about who writes.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-set-nickname/tests/set-nickname.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `yjs-set-nickname` { nickname } on `chat-m-nick-name-dialog` (`molecules/dialogs/NickNameDialog.js:29`), **without** `resolve` |

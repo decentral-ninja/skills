@@ -5,6 +5,25 @@ description: Delete an own message in a decentral.ninja (DCN) room as a user, by
 
 # Delete a message
 
+## Card
+
+**Does:** deletes one of your own messages in a room.
+**Use when:** a script, test or agent should take back a message it sent.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Delete: `await deleteMessage(page, timestamp)` from `scripts/delete-message.mjs`.
+
+**Expect:** `{ timestamp, uid }` of the deleted message.
+
+**Many or old messages:** the example finds only messages near the view. For a batch, see Notes below.
+**Never:** delete someone else's message. The skill rejects it. `forceDelete` is no user skill (AGENTS.md section 1, rule 4).
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-delete-message/tests/delete-message.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `chat-delete` { ...textObj } on the message's `chat-m-message` (`molecules/dialogs/MessageDialog.js:25`) |

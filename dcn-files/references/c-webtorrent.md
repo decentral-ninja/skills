@@ -84,7 +84,7 @@ Cleanup: 5 s after a seed or a finished download, if storage use is above the qu
 
 **Mismatches / TODOs in the code**
 
-- **Low severity, accepted** (Weedshaker 2026-12-20: disregarded): a torrent file from IPFS (source 3) is used without checking its infoHash against the magnet's `xt` (`Webtorrent.js:275`), see `references/c-ipfs.md`: Mismatches.
+- **Low severity, accepted by the maintainer:** a torrent file from IPFS (source 3) is used without checking its infoHash against the magnet's `xt` (`Webtorrent.js:275`), see `references/c-ipfs.md`: Mismatches.
 - `tr` works for the uploader too (probes `probes/files/files-tracker.mjs`: uploader and downloader meet over a local tracker without IPFS; `files-cid.mjs`: the downloader's re-seed has the magnet's `cid`; 2026-12-20).
 - Add and seed path match a `tr` exactly against the announce list (trailing slash ignored).
 - Delete with `destroyStore` (`saveTorrentContainer`, `Webtorrent.js:876-882`): `removeEntry` runs outside the per-file lock (`navigator.locks`, `:885`), so a save running at that moment makes it throw and the container stays as a `deleted: true` tombstone instead of going. Same effect for the user (every reader filters `!deleted`), but the OPFS file stays. Minor; seen in `dcn-user-delete-room/tests` (1 of 3 runs, 2026-12-26), which accepts both. Fix idea: `removeEntry` inside the lock.

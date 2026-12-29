@@ -151,4 +151,4 @@ Possible bugs (as is, not fixed; paths relative to `src/es/event-driven-web-comp
 
 **Mismatches / TODOs in the code**
 
-- keep-alive timers are only in memory (`servers/y-websocket/bin/utils.js:405`, TODO at `:414`): a server restart drops every pending delete, so LevelDB rooms outlive their keep-alive until someone joins and leaves again. Confirmed as a mismatch to fix later (Weedshaker 2026-12-26). Fix idea: store the delete time with the doc in LevelDB and check it on start.
+- keep-alive timers are only in memory (`servers/y-websocket/bin/utils.js:405`, TODO at `:414`): a server restart drops every pending delete, so LevelDB rooms outlive their keep-alive until someone joins and leaves again. Confirmed as a mismatch to fix later. Fix idea: store the delete time with the doc in LevelDB and check it on start.

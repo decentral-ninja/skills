@@ -1,11 +1,33 @@
 ---
 name: dcn-chat
-description: decentral.ninja (DCN) chat messages. c-chat (Y.Array chat-test-1, TextObj message shape, chat-add with types jitsi-video-started / share-provider / key-request / key-answer, default-key encryption with yjs-encrypt, chat-delete, chat-find, chat-get-text-obj, yjs-chat-update with getAll / getAdded / getDeleted, chat-deleted, yjs-get-timestamps-of-messages, isSelf, updatedNickname). Use for sending, reading, deleting or encrypting messages in DCN.
+description: decentral.ninja (DCN) chat messages. c-chat (Y.Array chat-test-1, TextObj, chat-add incl. key-request / key-answer / share-provider, default-key encryption, chat-delete, yjs-chat-update with getAll / getAdded / getDeleted) and chat views. Use for sending, reading, deleting or encrypting messages.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN chat: c-chat and the chat views
+
+## Card
+
+**Does:** documents DCN's messages: the controller `c-chat` and the chat views.
+**Use when:** you change or need to understand how messages are sent, shown, encrypted or deleted.
+
+**Find:**
+- Messages, encryption, delete: `references/c-chat.md`.
+- Input, replies, uploads: `references/chat-a-input.md`.
+- One message: `references/chat-m-message.md`. The list: `references/m-chat.md`.
+- Dialogs: `references/chat-m-message-dialog.md`, `references/chat-m-upload-dialog.md`, `references/chat-m-share-dialog.md`, `references/chat-m-jitsi-dialog.md`.
+
+**Key facts:**
+- A message is a `TextObj`. Its key is `<timestamp>_<uid>`.
+- Send: dispatch `chat-add` from inside `c-chat`. Read: listen to `yjs-chat-update`, then `getAll()`, `getAdded()`, `getDeleted()`.
+- Encryption: the room's default key, or `encrypt: <key epoch>`. Without a key the message goes out plain, on purpose.
+
+**Never:** write into `chat-test-1` from a script or an agent (AGENTS.md section 1, rule 2). Use the user skills: `dcn-user-send-message`, `dcn-user-read-messages`.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 | Tag | Where | Does | Reference |
 |---|---|---|---|

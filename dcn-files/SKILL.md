@@ -1,11 +1,34 @@
 ---
 name: dcn-files
-description: decentral.ninja (DCN) file sharing with WebTorrent and IPFS. c-webtorrent (webtorrent-add, webtorrent-seed, webtorrent-reset, webtorrent-pause, webtorrent-pin, webtorrent-ready, magnet URI with cid/tr/tri/key-epoch/iv, OPFS torrents/<infoHash>), c-ipfs (ipfs-seed, ipfs-cat, ipfs-get-torrent-file, ipfs-add-web-seed, gateways, fileList.json, Kubo RPC) and the view v-webtorrent (renders video/audio/img, decrypts files). Use for uploading, downloading, streaming, seeding, pinning or deleting files in DCN.
+description: decentral.ninja (DCN) file sharing with WebTorrent and IPFS. c-webtorrent (seed, add, pin, pause, magnet URI with cid / tr / tri / key-epoch, OPFS), c-ipfs (gateways, Kubo), v-webtorrent (renders, decrypts files), self-hosting. Use for uploading, downloading, seeding, pinning or deleting files.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN files: WebTorrent + IPFS
+
+## Card
+
+**Does:** documents DCN's file sharing: `c-webtorrent`, `c-ipfs`, the file view `v-webtorrent`, and self-hosting the file servers.
+**Use when:** you change or need to understand uploads, downloads, seeding, pinning, or file encryption.
+
+**Find:**
+- Torrents, magnet URI, OPFS: `references/c-webtorrent.md`.
+- IPFS gateways, Kubo: `references/c-ipfs.md`.
+- The file view: `references/v-webtorrent.md`.
+- Own servers and the DCN web on its own origin: Self-hosting below.
+
+**Key facts:**
+- One upload is one torrent. IPFS stores the same files as web seed and fallback.
+- Two encryption layers: the file (its key in the magnet as `key-epoch`) and the message that holds the magnet. They are independent.
+- A plain file is public for anyone with its infoHash or CID.
+
+**Never:** serve anything else on the DCN web's origin. An IPFS path gateway shares its origin with every CID, so any page there reads DCN's keys (AGENTS.md section 1, rule 1).
+**Do it as a user:** `dcn-user-upload-files`, `dcn-user-download-files`, `dcn-user-file-actions`.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 All from the `event-driven-web-components-webtorrent` submodule. Every upload is one torrent; IPFS stores the same files and acts as web seed and fallback.
 

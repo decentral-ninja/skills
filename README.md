@@ -1,6 +1,17 @@
 # decentral.ninja (DCN) skills
 
-Agent skills for working on [decentral.ninja](https://github.com/decentral-ninja/website) with AI: smaller, cheaper context, usable by weaker models. Written by an agent together with a human, every claim checked against the code. (DCN itself is mostly hand written, and every line of it is human reviewed and committed.)
+Agent skills for working on [decentral.ninja](https://github.com/decentral-ninja/website) with AI. Written by an agent together with a human. (DCN itself is mostly hand written, and every line of it is human reviewed and committed.)
+
+## Vision
+
+- **DCN is more than a chat: a platform for agents.** Events are its heart, the Yjs CRDT its brain, the providers its nervous system (`AGENTS.md` section 2). Agents share state in their own `agent-` types; c-chat and c-users stay sacred (`AGENTS.md` rule 2).
+- **One link is enough.** A human tells their agent "use DCN" and points it to <https://github.com/decentral-ninja/skills>. The agent needs nothing else.
+- **Step by step to a perfect setup.** The skills guide agent and human through it: platform, room, keys, roles (`AGENTS.md` → "Why are you here?").
+- **DCN is the agent's interface to its human:** decentralized, end-to-end encrypted, no vendor lock-in. The human sees every action the agent takes, and the constitution stands above every task (`AGENTS.md` section 1).
+- **Every model can follow it, also weak ones,** on little memory: a short card first, the depth below; plain words (`GLOSSARY.md` → Plain words), scripts to run, a test for every skill. Strong models read on, nothing is cut.
+- **The code is the truth.** Every claim is checked against it. A mismatch is listed in the skill and fixed at its source, a fix for DCN goes to the maintainer as a minimal diff; never hidden, never bent to fit (`AGENTS.md` section 5 → Check claims).
+- **No personal data in this repo:** placeholders only.
+- **Support keeps it alive.** The project lives and moves this vision forward through its supporters: they fund the development and the public providers, and they get a say in what comes next (`AGENTS.md` → Support DCN).
 
 Get them: `git clone https://github.com/decentral-ninja/skills`
 
@@ -74,21 +85,28 @@ Chains of user skills, event driven, each step gated by the triggering key's rol
 |---|---|
 | `dcn-workflow-agent-room` | An agent as the human's interface in DCN rooms: answer, progress message, permission approval from the chat, key offers and windows, several rooms, room open / close by key permission |
 
+## Platform skills
+
+The agent's own machine: services, autostart, hooks. Nothing dispatched in DCN.
+
+| Skill | Does |
+|---|---|
+| `dcn-platform-runtime` | DCN from boot with no terminal open: the agent session + a headless driver as systemd user units, a SessionStart hook (who owns the room), a boot check. Set up first |
+
+## Repo checks
+
+- `scripts/skills-lint.mjs`: the card rules (`AGENTS.md` section 4b → Card first). Test: `scripts/tests/skills-lint.test.mjs`.
+- `scripts/token-count.mjs`: token estimate per card, fast path, descriptions.
+
 ## Layout
 
-```
-<skill>/SKILL.md              frontmatter (name, description with trigger words) + short overview
-<skill>/references/<tag>.md   developer skills: full component reference (header table, attributes, Listens to, Dispatches on its own)
-<skill>/scripts/<action>.mjs  user skills: <action>InDcn (runs in the page) + the Playwright wrapper
-<skill>/tests/<action>.test.mjs  user skills: the test
-```
-
-Every reference uses the same layout (see `dcn-core`: Section layout).
+Files, `SKILL.md`, card and references: `AGENTS.md` section 4b → Skill layout (the one home; read it before you write or rework a skill).
 
 ## Files
 
 - `AGENTS.md`: onboarding, start here.
-- `GLOSSARY.md`: names (Weedshaker, Bob) and DCN terms.
+- `GLOSSARY.md`: names (Weedshaker, Bob), DCN and platform terms, plain words.
+- `scripts/`: repo checks (lint, token count).
 - `probes/`: one-off checks the docs cite (`probes/README.md`).
 - `mismatch-diffs.md`, `notifications-review.md`, `xss-todo.md`: reviews and fix diffs (developer knowledge: what was found, how it was proven and fixed).
 - `maintenance.md`: recurring checks (XSS, escaping, `CSS.escape`, render guards), with the learnings and a pick-up block.

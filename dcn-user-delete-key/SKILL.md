@@ -5,6 +5,24 @@ description: Delete encryption keys in decentral.ninja (DCN) as a user, by dispa
 
 # Delete keys
 
+## Card
+
+**Does:** deletes keys from this user's browser.
+**Use when:** a script, test or agent should drop keys it no longer needs.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Delete: `const { deleted } = await deleteKey(page, [epoch])` from `scripts/delete-key.mjs`.
+
+**Expect:** `{ deleted }`, the epochs that were deleted.
+
+**Warning:** you can't undo this on this device. Messages and files encrypted with the key become unreadable for this user. The key comes back only by a key request or a key file. A deleted default key leaves the room without a default key.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-delete-key/tests/delete-key.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `yjs-delete-key` { epochs, dispatch: true, resolve } on `chat-m-keys-dialog` (`molecules/dialogs/KeysDialog.js:67`; `controllers/Keys.js:200`) |

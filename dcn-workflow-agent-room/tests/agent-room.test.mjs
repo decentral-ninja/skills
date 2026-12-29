@@ -16,7 +16,8 @@ import { requestKey } from '../../dcn-user-request-key/scripts/request-key.mjs'
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..', 'scripts')
 let dcn, dir, session
-const env = () => ({ ...process.env, DCN_AGENT_NAME: 'Tester', DCN_AGENT_PROFILE: join(dir, 'profile'), DCN_AGENT_INBOX: join(dir, 'inbox'), DCN_AGENT_ROLES: join(dir, 'roles.json'), DCN_AGENT_LOCAL_ONLY: '1' })
+// the hooks act as in a terminal session: without DCN_DRIVER, also when the test runs under a driver (approve-hook steps aside there)
+const env = () => ({ ...process.env, DCN_DRIVER: '', DCN_AGENT_NAME: 'Tester', DCN_AGENT_PROFILE: join(dir, 'profile'), DCN_AGENT_INBOX: join(dir, 'inbox'), DCN_AGENT_ROLES: join(dir, 'roles.json'), DCN_AGENT_LOCAL_ONLY: '1' })
 
 // resolves when check() returns something truthy: fs.watch on the folder of file, then one check (no polling)
 const waitFile = (file, check, timeout = 60000) => new Promise((resolve, reject) => {

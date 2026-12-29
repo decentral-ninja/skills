@@ -1,11 +1,34 @@
 ---
 name: dcn-crypto-keys
-description: decentral.ninja (DCN) encryption and key management. c-keys (yjs-encrypt, yjs-decrypt, yjs-get-key, yjs-get-keys, yjs-set-new-key, yjs-set-key, yjs-delete-key, yjs-share-key, yjs-receive-key, yjs-accept-key-from (key request whitelist chat-keys-accept-from, acceptAnyKey), yjs-get-active-room-public-key, default key per room, KEY_CONTAINER, chat-keys storage) and c-crypto (crypto-generate-key, crypto-derive-key, crypto-encrypt, crypto-decrypt, AES-GCM, ECDH, wormhole-crypto). Use for encrypting messages or files, sharing keys between users, key names, or any crypto question in DCN.
+description: decentral.ninja (DCN) encryption and keys. c-keys (yjs-encrypt / decrypt, yjs-get-key, yjs-set-new-key, yjs-share-key, key request whitelist, default key per room, chat-keys) and c-crypto (AES-GCM, ECDH, wormhole-crypto). Use for encrypting messages or files, sharing keys, or any crypto question.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN crypto and keys
+
+## Card
+
+**Does:** documents DCN's encryption and key management: the controllers `c-keys` and `c-crypto`, and the key views.
+**Use when:** you change or need to understand encryption, key sharing, key requests or the default key.
+
+**Find:**
+- Keys, encrypt / decrypt, sharing, default key: `references/c-keys.md`.
+- Web Crypto (AES-GCM, ECDH, file streams): `references/c-crypto.md`.
+- Keys dialog and key card: `references/chat-m-keys-dialog.md`, `references/chat-m-key.md`.
+- Key requests: `references/chat-a-key-request-button.md`, `references/chat-a-key-request-message.md`.
+
+**Key facts:**
+- Only `c-keys` talks to `c-crypto`. Everything else uses `c-keys` events (`yjs-*`).
+- A key's id is its `epoch`: a JSON string `{ epoch, uuid }`.
+- `chat-keys` in `localStorage` holds every key as a plain JWK.
+- A received key is stored only if it was requested (whitelist `chat-keys-accept-from`).
+
+**Never:** return a key container to your code, log it or post it (AGENTS.md section 1, rules 1 and 3). The user skills return only epochs and names.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 **Rule:** only `c-keys` talks to `c-crypto`. Everything else encrypts, decrypts and manages keys through `c-keys` (`yjs-*` events). See `dcn-core`: Crypto.
 

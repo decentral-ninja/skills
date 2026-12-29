@@ -32,7 +32,7 @@ const containers = page => page.locator('chat-m-rooms').evaluate(node => new Pro
   composed: true
 }))))
 
-// a pinned file survives the delete of its only room, an unpinned one goes (webtorrent e322fa7, Weedshaker 2026-12-26)
+// a pinned file survives the delete of its only room, an unpinned one goes (webtorrent e322fa7)
 test('room delete: pinned file survives, unpinned file goes', { timeout: 240000 }, async () => {
   const first = randomRoom('delete-room-files')
   const alice = await dcn.open(first)

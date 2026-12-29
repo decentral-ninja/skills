@@ -1,11 +1,33 @@
 ---
 name: dcn-users
-description: decentral.ninja (DCN) users of a room. c-users (Y.Map users, yjs-users event with getData → allUsers / users / usersConnectedWithSelf, mutually connected users, connectedUsers per provider, yjs-get-user, yjs-set-nickname, yjs-get-nickname, randomNickname, publicKey / publicKey384, separator '<>'). Use for user lists, nicknames, who is online or connected, or a user's public key in DCN.
+description: decentral.ninja (DCN) users of a room. c-users (Y.Map users, yjs-users with getData, connectedUsers per provider, yjs-get-user, yjs-set-nickname, publicKey / publicKey384) and the users views. Use for user lists, nicknames, who is online or connected, or a user's public key.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN users: c-users
+
+## Card
+
+**Does:** documents a room's users: the controller `c-users` (Y.Map `users`) and the users views.
+**Use when:** you change or need to understand user lists, nicknames, who is connected, or a user's public key.
+
+**Find:**
+- Users data, nickname, public key: `references/c-users.md`.
+- Users dialog and cards: `references/chat-m-users.md`, `references/chat-m-user.md`, `references/chat-m-connected-users.md`.
+- Nickname: `references/chat-a-nick-name.md`, `references/chat-m-nick-name-dialog.md`.
+
+**Key facts:**
+- Listen to `yjs-users`, then `await detail.getData()`.
+- Every user writes its own entry. `uid`, nickname and `publicKey` are self-declared.
+- Anyone in the room can write a `users` entry under any uid. A public key from there proves nothing.
+
+**Never:** write into `users` from a script or an agent (AGENTS.md section 1, rule 2).
+**Do it as a user:** `dcn-user-set-nickname`.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 | Tag | Where | Does | Reference |
 |---|---|---|---|

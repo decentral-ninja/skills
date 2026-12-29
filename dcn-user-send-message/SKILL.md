@@ -5,6 +5,31 @@ description: Send a chat message in decentral.ninja (DCN) as a user, by dispatch
 
 # Send a message
 
+## Card
+
+**Does:** posts a chat message into a DCN room, as a user would.
+**Use when:** a script, test or agent should write into a room.
+
+**Run:**
+1. Open the room: `const { page } = await openRoom(browser, { room })` from `dcn-playwright/scripts/dcn.mjs`.
+2. Send: `await sendMessage(page, text, options)` from `scripts/send-message.mjs`.
+
+**Expect:** `{ timestamp, uid, encrypted, keyEpoch }` of your own message.
+
+**Options:**
+- `replyTo: { timestamp, uid }`: answer this message.
+- `encrypt: '<keyEpoch>'`: use this key. No option: the room's default key. A new room has no default key: the text goes out plain.
+- `noDeleteAnimation: true` and `sendNotifications: false`: for a progress message that gets replaced.
+
+**Text:** DCN shows plain text, no Markdown. Line breaks stay, spaces collapse. Use an emoji at the line start as a bullet.
+
+**Never:** put a secret into a plain message. Anyone who knows the room name can read it (AGENTS.md section 3).
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-send-message/tests/send-message.test.mjs` → `ℹ fail 0`.
+**More:** the details below. Encryption: `dcn-chat/references/c-chat.md`.
+
+## Details
+
 A user skill: it only dispatches the event the send button dispatches and listens to the answer (`dcn-core`: events.md, category `user`). No CRDT writes, no controller calls.
 
 | | |

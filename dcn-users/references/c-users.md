@@ -67,4 +67,4 @@ Each `User` gets `isSelf`, `connectedUsersCount`, `mutuallyConnectedUsers`, `mut
 **Mismatches / TODOs in the code**
 
 - `yjs-set-nickname` before the own user entry exists is lost silently (minor; found 2026-12-22): `Users.js:324` writes only `if (selfUser && …)`, but `yjs-nickname` is sent anyway, so the dialog and c-chat think it worked. Seen right after a page load under load (profile test, 3 of 4 runs next to another test). `dcn-user-set-nickname` checks `yjs-get-nickname` and repeats.
-- Mutually connected users have no time check (`Users.js:224`, the comment says so): `users` also counts mutually connected users not seen for days. A 24 h filter is a possible future feature (Weedshaker 2026-12-20).
+- Mutually connected users have no time check (`Users.js:224`, the comment says so): `users` also counts mutually connected users not seen for days. A 24 h filter is a possible future feature.

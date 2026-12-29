@@ -25,7 +25,7 @@
 
 **`requested`:** `Message.js:581` sets `requested: true` on the quoted message inside an own `key-request` (the reply quote), so the quote shows "Requested". The button in the original message only knows about its own click: after a reload it is clickable again and a second click sends a second `key-request`.
 
-**One click per page load (by design, Weedshaker 2026-12-14):** against `key-request` spam by human users. The click listener is added with `once` (`:62`), like `chat-a-key-request-message`, so mouse and keyboard (Enter on the inner link) get one click; the click also sets `requested` (`:35`, grey, `pointer-events: none`, `:110`). Only a page reload makes the button clickable again. If the own `key-request` gets deleted (e.g. by the key holder's script, or unanswered), the button stays "Requested" until the page reloads. Scripts don't have this limit: they send `chat-add` `key-request` directly (see User skills).
+**One click per page load (by design):** against `key-request` spam by human users. The click listener is added with `once` (`:62`), like `chat-a-key-request-message`, so mouse and keyboard (Enter on the inner link) get one click; the click also sets `requested` (`:35`, grey, `pointer-events: none`, `:110`). Only a page reload makes the button clickable again. If the own `key-request` gets deleted (e.g. by the key holder's script, or unanswered), the button stays "Requested" until the page reloads. Scripts don't have this limit: they send `chat-add` `key-request` directly (see User skills).
 
 **Click** (`:27`): `preventDefault`, `stopPropagation`, sets `requested`, then
 1. `chat-add` `{ type: 'key-request', noDefaultEncryption: true, key: { public, ...encrypted.key }, replyToTextObj: textObj }`,

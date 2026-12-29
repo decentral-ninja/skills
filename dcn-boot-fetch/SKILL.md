@@ -1,11 +1,30 @@
 ---
 name: dcn-boot-fetch
-description: decentral.ninja (DCN) root helpers in index.html. c-fetch-html, c-fetch-css, c-fetch-modules (fetch-html, fetch-css, fetch-modules events, caches for Shadow.fetchHTML/fetchCSS/fetchModules) and c-storage (storage-set, storage-merge, storage-get, storage-remove, storage-undo, storage-deep-merge, storage-data, localStorage/sessionStorage, Storage.deepMerge). Use when loading HTML/CSS/modules, defining custom elements, or reading/writing localStorage in DCN.
+description: decentral.ninja (DCN) root helpers in index.html. c-fetch-html, c-fetch-css, c-fetch-modules (caches for Shadow.fetchHTML / fetchCSS / fetchModules) and c-storage (storage-set / get / merge, localStorage / sessionStorage). Use for loading HTML/CSS/modules, custom elements, or storage in DCN.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN boot and fetch helpers, storage
+
+## Card
+
+**Does:** documents DCN's root helpers in `index.html`: fetching HTML, CSS and modules, and `localStorage` / `sessionStorage`.
+**Use when:** you change how DCN loads HTML, CSS or modules, defines custom elements, or reads and writes storage.
+
+**Find:**
+- `c-fetch-html`, `c-fetch-css`, `c-fetch-modules`: `references/c-fetch-html.md`, `references/c-fetch-css.md`, `references/c-fetch-modules.md`.
+- `c-storage`: `references/c-storage.md`.
+
+**Key facts:**
+- All four listen on themselves. Event names are set per attribute, e.g. `<c-storage storage-set="my-set">`.
+- `c-storage` sends errors only to `detail.resolve`. Exception: "Item not found" comes as `storage-data` with `error: true`.
+
+**Never:** read `localStorage` from a script or an agent. It holds every key in `chat-keys` (AGENTS.md section 1, rule 1).
+**Check:** claims against the code. Terms (answers, listener targets): `dcn-core`.
+**More:** the details below.
+
+## Details
 
 Root controllers in `index.html`, all from the `event-driven-web-components-prototypes` submodule. For architecture terms (answers, listener targets, event names) see `dcn-core`.
 

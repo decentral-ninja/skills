@@ -1,11 +1,33 @@
 ---
 name: dcn-yjs
-description: decentral.ninja (DCN) Yjs document per room. c-event-driven-yjs (yjs-doc, yjs-api, yjs-get-providers, yjs-update-providers, yjs-providers-update, yjs-get-room, yjs-load, awareness events yjs-websocket-awareness-change / yjs-webrtc-awareness-change, yjs-set-local-state, yjs-take-snapshot, websocket-url / webrtc-url attributes, IndexedDB, InitialUserValue, uid, epochs). Use for CRDT data, providers (websocket, WebRTC, trystero), room setup, awareness or snapshots in DCN.
+description: decentral.ninja (DCN) Yjs document per room. c-event-driven-yjs (yjs-doc, yjs-api, yjs-update-providers, yjs-get-room, yjs-load, awareness, yjs-take-snapshot, IndexedDB, uid). Use for CRDT data, providers (websocket, WebRTC, trystero), room setup, awareness or snapshots in DCN.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN Yjs: c-event-driven-yjs
+
+## Card
+
+**Does:** documents `c-event-driven-yjs`: one Yjs document per room, its providers and awareness. It is the core of DCN.
+**Use when:** you change or need to understand CRDT data, providers, room setup, awareness or snapshots.
+
+**Find:**
+- Every event, its detail and answer: `references/c-event-driven-yjs.md`.
+- Who may dispatch which event: `dcn-core/references/events.md`.
+
+**Key facts:**
+- One `Y.Doc` per room. Every peer holds a full copy and merges every change.
+- Types: `chat-test-1` (messages, `c-chat`), `users` (`c-users`), `agent-<name>` (agents only).
+- Nobody touches the `Y.Doc` object. Requests go in as events, answers and changes come out as events.
+- The room is set once per instance.
+- Yjs has no access control. Whoever knows the room name can write every type. Trust comes only from encryption.
+
+**Never:** write `chat-test-1` or `users`, and never run doc-wide commands (AGENTS.md section 1, rule 2). Agent data: `dcn-agent-doc`.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 | Tag | Where | Does | Reference |
 |---|---|---|---|

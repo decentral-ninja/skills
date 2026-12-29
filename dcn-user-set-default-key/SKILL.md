@@ -5,6 +5,25 @@ description: Change or unset the default key of a decentral.ninja (DCN) room as 
 
 # Set the room's default key
 
+## Card
+
+**Does:** sets or unsets the room's default key. New messages and uploads are encrypted with it.
+**Use when:** a script, test or agent should switch encryption on, off or to another key.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Set: `await setDefaultKey(page, epoch)` from `scripts/set-default-key.mjs`. You must hold the key.
+3. Unset (send plain): `await setDefaultKey(page, '')`.
+
+**Expect:** `{ epoch }`. `null` means no default key: messages go out plain.
+
+**Warning:** the default key is per room. A room you just opened has none, even if you hold keys. Everything goes out plain until you set it. Set it right after you open a room that should be encrypted.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-set-default-key/tests/set-default-key.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `yjs-get-key` { epoch } (the user must hold it), then `yjs-set-active-room-default-key` { epoch, dispatch: true, resolve } on `chat-m-keys-dialog` (`molecules/dialogs/KeysDialog.js:148`; `controllers/Keys.js:130`) |

@@ -5,6 +5,26 @@ description: Pin, unpin, pause, resume, delete or restore a shared file on this 
 
 # File actions
 
+## Card
+
+**Does:** pins, unpins, pauses, resumes, deletes or restores a shared file on this device. Also waits until a file is downloaded.
+**Use when:** a script, test or agent should keep, stop or drop a file.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Wait for the file: `const { done, rendered, needsKey } = await waitFileDone(page, infoHash)` from `scripts/file-actions.mjs`.
+3. Act: `await fileAction(page, infoHash, 'pin')`. Actions: `pin`, `unpin`, `pause`, `resume`, `delete`, `restore`.
+
+**Expect:** `{ infoHash, pinned, paused, deleted }`, the state after the action.
+
+**Fails when:** the message is not rendered and decrypted. `pin`, `unpin`, `pause`, `resume` also need the file loaded in its view.
+**Note:** a pinned file stays through storage cleanups and message deletes. `restore` works right after `delete`.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-file-actions/tests/file-actions.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | from the file's `v-webtorrent` (`views/Webtorrent.js`) the same events its controls send, no clicks: `webtorrent-pin` `{ pinned, torrent }` (`:152`), `webtorrent-pause` `{ pause, torrent }` (`:138`), `webtorrent-deleted` `{ infoHash, deleted: true }` (`:213`), `webtorrent-add` `{ uid, timestamp, room, isSelf, torrentId, destroyOpts: { destroyStore: false }, force: true }` (`:232`) |

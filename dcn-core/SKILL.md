@@ -1,12 +1,39 @@
 ---
 name: dcn-core
-description: Start here for any work on decentral.ninja (DCN), the decentralized, end-to-end encrypted chat built from event driven vanilla JS web components. Component index (tag → file → skill), architecture (views and controllers talking only through DOM CustomEvents, resolve/dispatch answers, globalEventTarget, namespaces, lifecycle, base classes Shadow/WebWorker), naming of tags (p-, c-, v-, a-, m-, o-, wct-, chat-). Use for questions like "where is c-xyz", "how do components talk", "which event answers", "how to run DCN".
+description: Start here for work on the decentral.ninja (DCN) code: component index (tag → file → skill), architecture (CustomEvents between views and controllers, resolve / dispatch, globalEventTarget, lifecycle), tag naming, running DCN. Use for "where is c-xyz", "how do components talk", "which event answers"
 metadata:
   dcn-version: 2.5.14
   website-repo: https://github.com/decentral-ninja/website
 ---
 
 # DCN core
+
+## Card
+
+**Does:** the entry to the DCN code: how to run it, the rules for changes, the component index, the architecture.
+**Use when:** you work on the DCN code, or need to find a component or understand how components talk.
+
+**Run DCN:** in the website repo, `git submodule update --init --recursive`, `npm install`, then `npm run serve` → <http://localhost:4200>.
+
+**Rules for changes:**
+- Plain JS, no build step, no framework. What the browser loads is the source.
+- Nothing may run script in DCN's origin or read its `localStorage`. Escape every peer value at the sink. Any path from untrusted input to script is severe.
+- Components talk only through DOM CustomEvents. No direct imports between views and controllers.
+- Submodules are separate repos: commit there first, then the pointer in the website repo.
+- Lint before done: `npx standard`.
+- Every listener that awaits a worker answers in `try`/`catch` and frees its queue in `finally`.
+- A fix for the maintainer: a probe proves it, then full files (up to 4) or one zip (Working on the DCN code).
+
+**Find:**
+- A component by tag: Component index below, then its skill.
+- How components ask and answer: Asking and answering, Listener targets below.
+- Every event and who may dispatch it: `references/events.md`.
+- Storage keys: `references/persistent-data.md`. Environment keys: `references/environment.md`.
+
+**Check:** claims against the code. The code is the truth.
+**More:** the details below. Layout of a skill: AGENTS.md section 4b.
+
+## Details
 
 Read this first. First visit? The onboarding is `AGENTS.md` at the skills repo root. Its MUST rules, short:
 1. The origin's storage is sacred (Core rule below).
@@ -26,11 +53,11 @@ Paths are relative to the website repo root.
 
 ## Core rule: the origin's storage is sacred
 
-Every scan, change and test checks this first (Weedshaker 2026-12-20): **nothing may run script in DCN's origin or read its `localStorage`, above all `chat-keys`.** The keys are stored as plain JWKs, so one script in the origin takes every key, including the private room keys. There is no real backstop: the meta policy only requires Trusted Types, its default policy passes `createScript` / `createScriptURL` unchanged and filters HTML with a regex (`Environment.js:114`), and there is no `script-src`.
+Every scan, change and test checks this first: **nothing may run script in DCN's origin or read its `localStorage`, above all `chat-keys`.** The keys are stored as plain JWKs, so one script in the origin takes every key, including the private room keys. There is no real backstop: the meta policy only requires Trusted Types, its default policy passes `createScript` / `createScriptURL` unchanged and filters HTML with a regex (`Environment.js:114`), and there is no `script-src`.
 
 - **Changes:** every value from the chat, a peer, a magnet, a file, a URL or IPFS is untrusted. Escape it at the sink (see Templates and escaping), never put it into `href` / `src` / `srcdoc` / event attributes unchecked, never open it as a top-level document (blob URLs inherit the origin). A foreign iframe gets `sandbox` without `allow-same-origin`, set before `src`. New channels into the page (`postMessage`, the planned iframe component / agent API) never reach `c-keys`, `c-storage` or storage.
 - **Scans / reviews:** look for any path from untrusted input to script in the origin, or to storage access, and rate it severe. Also check new dependencies, service worker changes and same-origin deployments.
-- **Origin of the DCN web:** the rule only holds if no foreign content shares DCN's origin. `decentral.ninja` is an own domain. DCN on an IPFS path gateway (`…/ipfs/<cid>`, e.g. the alternative links in `pages/Index.js:280`, `pages/Decentralization.js:120`) shares its origin with everything that gateway serves: a general IPFS issue, not severe for `decentral.ninja` (Weedshaker 2026-12-20). How to host it isolated: `dcn-files` → Self-hosting.
+- **Origin of the DCN web:** the rule only holds if no foreign content shares DCN's origin. `decentral.ninja` is an own domain. DCN on an IPFS path gateway (`…/ipfs/<cid>`, e.g. the alternative links in `pages/Index.js:280`, `pages/Decentralization.js:120`) shares its origin with everything that gateway serves: a general IPFS issue, not severe for `decentral.ninja`. How to host it isolated: `dcn-files` → Self-hosting.
 - **Tests:** a fix that touches rendering, files, URLs or messaging gets a probe that tries the injection and checks that `localStorage` is not reachable.
 
 The `tests/` folders (e.g. `src/es/event-driven-web-components-yjs/tests/`) are not up to date: early testing code. Don't use them as a reference.
@@ -55,6 +82,12 @@ For developers (and their agents) who change DCN itself. The website repo and it
 - Release: the version is `version` in `src/es/Environment.js` (also the cache busting of every import); `package.json` `version` follows it. Bump `this.version` in `ServiceWorker.js` and refresh `this.precache` (snippet in the comment above it). Keep `Environment.replaceHosts` in sync with `ServiceWorker.js`.
 - Don't edit vendored / minified files (`*.min.js`, `dependencies/`, `webtorrent/dist/`, `keychain.bundle.js`); update them from upstream.
 - Ignore the `default-/` demo folders and `*-default-` namespaces (placeholders, not used).
+- **Worker calls:** every listener that awaits `this.webWorker(…)` answers in a `try`/`catch`, and releases its own queue in a `finally`. Else one error in the worker leaves its caller, and every later call that waits on it, pending until a reload (seen as a decrypt hang: one bad `storage-deep-merge` blocked all decryption).
+- **Hand a fix to the maintainer** (the code is human-reviewed; agents don't commit there):
+  1. Prove it first: a probe shows the bug on the checkout, and shows it fixed on a patched copy. Serve the copy with Playwright `page.route` (e.g. a `FIX=1` switch), so the checkout stays untouched.
+  2. Lint the copy with `npx standard`: no new warnings.
+  3. Hand it over: a small change as a minimal diff with `file:line`. Up to 4 changed files: each full file in its own upload, under its original file name, with the repo path as the message text, so the maintainer replaces it and sees the diff in the editor. 5 files or more: one zip with a `TARGETS.txt` that names the path each file replaces. Never send renamed copies (`Storage.fixed.js`) as direct uploads. How to post: `dcn-workflow-agent-room` → Show the human things.
+  4. Name the nested copies: `event-driven-web-components-yjs` and `event-driven-web-components-webtorrent` hold their own copy of the prototypes under `src/event-driven-web-components-prototypes/`; they get the fix when their pointer is bumped.
 
 | Submodule (`src/es/…`) | Repo | What |
 |---|---|---|
@@ -67,7 +100,7 @@ For developers (and their agents) who change DCN itself. The website repo and it
 
 ## Browser target
 
-Modern browsers = [Baseline Widely available](https://web.dev/baseline) (in Chrome, Edge, Firefox and Safari incl. iOS for 30+ months; Weedshaker 2026-12-19). Note web features below that line as a browser incompatibility. Event / listener checks run in Chromium only; fixes are tested in Chromium and Firefox (`maintenance.md`).
+Modern browsers = [Baseline Widely available](https://web.dev/baseline) (in Chrome, Edge, Firefox and Safari incl. iOS for 30+ months). Note web features below that line as a browser incompatibility. Event / listener checks run in Chromium only; fixes are tested in Chromium and Firefox (`maintenance.md`).
 
 Known incompatibilities of the events DCN listens to (todo item 5, 2026-12-19; everything else it attaches is Baseline Widely available):
 
@@ -217,24 +250,11 @@ Peer data (CRDT, awareness) is untrusted: any client can write any field. Three 
 
 Test both policy paths: native, and the regex fallback (in Playwright, `delete Document.parseHTML` in an init script).
 
-Display is not optimized for crafted input (by design, Weedshaker 2026-12-15): legit clients don't write markup into names, so entities showing as text (e.g. an escaped value in `setAttribute('title', …)`) are fine as long as nothing renders as HTML. Report only real escaping holes.
+Display is not optimized for crafted input (by design): legit clients don't write markup into names, so entities showing as text (e.g. an escaped value in `setAttribute('title', …)`) are fine as long as nothing renders as HTML. Report only real escaping holes.
 
 ## Section layout
 
-Every component reference (`<skill>/references/<tag>.md`) uses this layout:
-
-1. **Header table**: Tag, File, Class, Typedefs, Namespace / event names, (views: In the DOM), Listens on, Dispatches from, Answers, Needs (requests it sends to other components), Lifecycle.
-2. One or two sentences on what it does.
-3. **Attributes**: table `Attribute | Set by | Does` (controllers too). `Set by` `–`: no DCN markup sets it, the default applies. Views: then **Renders**, its child elements.
-4. **Escaping (XSS)**, right after Renders (or Attributes): if the component renders data, uses `escapeHTML`, `htmlPurify` or validates peer data, with `file:line` (see Templates and escaping).
-5. **Listens to**: table `Cat. | Event | On | detail | Does` (controllers: plus `Answer`): every event with its category (see `references/events.md`). Views also list native events (`Cat.` `–`).
-6. **Dispatches on its own**: table `Cat. | Event | When | detail`: events that are not an answer.
-7. Details: flows, data shapes, special cases.
-8. Views only: **User skills**: table `Action | How | Code`: what a user (or Playwright) can do with it, how (UI and/or event), `file:line`.
-9. **Mismatches / TODOs in the code**: only open items that affect scripts working with the skills, or other open concerns (e.g. security, always with a fix). No fixed items, no fix history and no commit ids: describe the current code. Fix history goes to `worklog.md`.
-10. Views, optional: **Accessibility**: open keyboard / screen reader findings. Nice to have, not blocking; also collected in `todo.md` item 9.
-
-An empty section is one line, no empty table: `**Listens to:** none.` (a short reason may follow). Sections with entries use the table.
+The layout of every `SKILL.md` and component reference (`<skill>/references/<tag>.md`): `AGENTS.md` section 4b → Skill layout. Read it before you write or rework one.
 
 ## Scripts and AIs in the chat
 

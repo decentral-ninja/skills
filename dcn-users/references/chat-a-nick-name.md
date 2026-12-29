@@ -71,7 +71,7 @@ Probe `probes/nick-name-check.mjs` (Chromium, Firefox, 2026-12-15; elements buil
 
 - None open.
 
-By design (Weedshaker 2026-12-15): `yjs-nickname` only fires for the own nickname, so only `self` listens to it, besides `yjs-users`. `title` gets the escaped nickname (`:231`), so markup or `&` in a nickname shows as entities in the tooltip (probed): no XSS, and display is not optimized for such input (see `dcn-core`: Templates and escaping).
+By design: `yjs-nickname` only fires for the own nickname, so only `self` listens to it, besides `yjs-users`. `title` gets the escaped nickname (`:231`), so markup or `&` in a nickname shows as entities in the tooltip (probed): no XSS, and display is not optimized for such input (see `dcn-core`: Templates and escaping).
 
 **Accessibility (nice to have, todo item 9)**
 

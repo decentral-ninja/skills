@@ -34,6 +34,9 @@ const describe = ({ tool_name: tool, tool_input: input = {} }) => {
 
 try {
   const request = JSON.parse(readFileSync(0, 'utf8'))
+  // a driver session (dcn-platform-runtime) asks through canUseTool → this file with --driver; as a hook there it steps aside,
+  // so each request is asked once
+  if (process.env.DCN_DRIVER && !process.argv.includes('--driver')) done()
   const gate = process.env.DCN_AGENT_SESSIONS
   if (gate && !(existsSync(gate) && readFileSync(gate, 'utf8').split('\n').map(line => line.trim()).includes(request.session_id))) done()
   if (!existsSync(newFile)) done()

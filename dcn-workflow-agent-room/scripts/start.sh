@@ -4,7 +4,8 @@
 dir=$(cd "$(dirname "$0")" && pwd)
 inbox=$(realpath -m "${DCN_AGENT_INBOX:-agent-inbox}")
 mkdir -p "$inbox"
-if [ -f "$inbox/session.pid" ] && kill -0 "$(cat "$inbox/session.pid")" 2> /dev/null; then
+# the pid file survives a reboot (inbox not under /tmp): the pid must still be an agent-session.mjs, not a reused pid
+if [ -f "$inbox/session.pid" ] && grep -q agent-session.mjs "/proc/$(cat "$inbox/session.pid")/cmdline" 2> /dev/null; then
   echo "session already runs (pid $(cat "$inbox/session.pid"))"
   exit 0
 fi

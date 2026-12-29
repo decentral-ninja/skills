@@ -68,7 +68,7 @@ test('Map, Array, Text: write at alice, read at bob; encrypted value locked with
   assert.deepEqual([...alice.errors, ...bob.errors], [])
 })
 
-// Two clients (own browser contexts, like a private window) talking only through the agent doc (Weedshaker 2026-12-26): alice posts
+// Two clients (own browser contexts, like a private window) talking only through the agent doc: alice posts
 // a task, bob waits on it (watch), takes it and answers encrypted with the shared key, alice waits on the answer. Bob gets the key
 // the DCN way first (request / answer), so the encrypted answer is readable on both sides.
 test('two agents talk through the doc: task, take, encrypted result', { timeout: 300000 }, async () => {

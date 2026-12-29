@@ -1,0 +1,28 @@
+# The driver as a systemd user unit (skill dcn-platform-runtime): the agent's Claude session, headless, driven only from DCN.
+# Copy to ~/.config/systemd/user/, fill the <…>. Needs dcn-agent.service (the session writes new.jsonl and posts).
+# Stop: systemctl --user stop dcn-driver (the Claude session resumes on the next start). Log: <inbox>/driver.log
+[Unit]
+Description=DCN driver: the agent's Claude session driven from DCN
+After=dcn-agent.service
+Requires=dcn-agent.service
+# a session that dies right away (not logged in, SDK missing) exits 1: at most 3 tries in 10 min, then it stays down
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=<abs dir: the agent's working dir>
+Environment=DCN_AGENT_INBOX=<same as dcn-agent.service>
+Environment=DCN_AGENT_PROFILE=<same as dcn-agent.service>
+Environment=DCN_AGENT_ROLES=<same as dcn-agent.service>
+Environment=DCN_AGENT_ADMIN_KEY=<admin keyEpoch, e.g. {"epoch":…,"uuid":"…"}>
+Environment=DCN_DRIVER_CWD=<abs dir: the agent's working dir>
+Environment=DCN_DRIVER_SDK=<abs path to node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs, not under /tmp>
+# optional: Environment=DCN_DRIVER_CLAUDE=<abs path to the claude executable>
+# optional: Environment=CLAUDE_CONFIG_DIR=<config dir, if not ~/.claude>
+ExecStart=<abs path to node> <skills>/dcn-platform-runtime/scripts/driver.mjs
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=dcn-agent.service

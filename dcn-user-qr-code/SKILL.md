@@ -5,6 +5,25 @@ description: Make the QR code of a decentral.ninja (DCN) share link (room, messa
 
 # QR code of a link
 
+## Card
+
+**Does:** makes the QR code of a DCN share link as PNG or SVG. It runs in Node, not in DCN's page.
+**Use when:** a script, test or agent should hand out a room or message link as an image to scan.
+
+**Run:**
+1. Get a link: `dcn-user-share-room`, `dcn-user-share-message`, or a provider URL.
+2. Save a PNG: `await qrCode(link, { path: 'room.png' })` from `scripts/qr-code.mjs`.
+3. SVG text: `const { data } = await qrCode(link, { format: 'svg' })`.
+
+**Expect:** `{ link, format, data, path }`. `data` is PNG bytes or SVG text.
+
+**Limit:** at most 1264 characters, like DCN. The skill refuses longer links. A snapshot link with `magnet` and `cid` is long.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-qr-code/tests/qr-code.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Input | a link from `dcn-user-share-room`, `dcn-user-share-message` or a provider URL |

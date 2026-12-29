@@ -1,9 +1,28 @@
 ---
 name: dcn-user-rename-key
-description: Rename an encryption key in decentral.ninja (DCN) as a user, private name (only this user sees it) or public name (travels with the key, own keys only), by dispatching `yjs-set-key-private-name` / `yjs-set-key-public-name` like chat-m-key-name-dialog. Use when a script, test or agent should label keys.
+description: Rename an encryption key in decentral.ninja (DCN) as a user, private name (only this user sees it) or public name (travels with the key, own keys only), dispatching `yjs-set-key-private-name` / `yjs-set-key-public-name` like chat-m-key-name-dialog. Use when a script, test or agent should label keys.
 ---
 
 # Rename a key
+
+## Card
+
+**Does:** renames a key. The private name only you see. The public name travels with the key.
+**Use when:** a script, test or agent should label keys.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Rename: `await renameKey(page, epoch, 'team key', { which: 'public' })` from `scripts/rename-key.mjs`. `which`: `'private'` (default) or `'public'`.
+
+**Expect:** `{ epoch, publicName, privateName }`.
+
+**Note:** the public name works only on your own keys. The skill rejects it for received keys.
+**Names:** an agent sets both names to `<nickname>-<context>`, e.g. `🤖{AI}-Bob-handover`. Others see the public one.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-rename-key/tests/rename-key.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
 
 | | |
 |---|---|

@@ -5,6 +5,24 @@ description: Set or clear the aka name of a decentral.ninja (DCN) room as a user
 
 # Set a room's aka name
 
+## Card
+
+**Does:** sets or clears a room's aka name: a local label shown instead of the room name.
+**Use when:** a script, test or agent should label a room on this device.
+
+**Run:**
+1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Set: `await setRoomAka(page, 'Team chat')` from `scripts/set-room-aka.mjs`. Another room: give `roomName`. Clear: `''`.
+
+**Expect:** `{ roomName, aka }`.
+
+**Note:** only on this device. Other users don't see the aka. The skill rejects unknown rooms.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-set-room-aka/tests/set-room-aka.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | `yjs-merge-room` { key: roomName, value: { aka } } (c-rooms stores it) and `room-name-aka` { key, aka } (room title and names update) on `chat-m-rooms` (`molecules/dialogs/RoomNameAkaDialog.js:19`) |

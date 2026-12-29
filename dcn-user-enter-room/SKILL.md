@@ -1,9 +1,27 @@
 ---
 name: dcn-user-enter-room
-description: Go to another decentral.ninja (DCN) room as a user, by name or share link, like chat-m-rooms' "enter": the first room of a page session once by `yjs-set-room`, later rooms through the URL (history.pushState, picked up by the router); waits until the room is loaded. Use when a script, test or agent should switch rooms without a page reload.
+description: Go to another decentral.ninja (DCN) room as a user, by name or share link, like chat-m-rooms' "enter": `yjs-set-room` for the first room, later rooms through the URL (history.pushState); waits until the room is loaded. Use when a script, test or agent should switch rooms without a page reload.
 ---
 
 # Enter a room
+
+## Card
+
+**Does:** switches to another room, by name or share link, without a page reload. Waits until the room is loaded.
+**Use when:** a script, test or agent should go to another room in the same page.
+
+**Run:**
+1. Open a room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Switch: `await enterRoom(page, 'my-other-room')` from `scripts/enter-room.mjs`. A share link from `dcn-user-share-room` works too.
+
+**Expect:** `{ room, locationHref, how }`. `how` is `'already'` (you are in that room), `'set-room'` or `'url'`.
+
+**After the switch:** the chat views may be new elements. Find them again before the next step (the skill wrappers do this).
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-enter-room/tests/enter-room.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
 
 | | |
 |---|---|
@@ -21,7 +39,7 @@ import { enterRoom } from './scripts/enter-room.mjs'
 await enterRoom(page, 'my-other-room')   // or a share link from dcn-user-share-room
 ```
 
-## The room is set once per page session (Weedshaker 2026-12-22)
+## The room is set once per page session
 
 `c-event-driven-yjs` takes the room once and keeps it read only (`EventDrivenYjs.js:288`). Usually it comes from the URL `room` param at start (`:293`), else from the `room` option / attribute (`:294`, `:296`), else it waits for `yjs-set-room` (`:512`) or a pushed URL with a `room` param (`:397`). So:
 - `yjs-set-room` only works while no room is set (a page opened without `room`); after that it changes nothing.

@@ -5,6 +5,24 @@ description: Delete visited decentral.ninja (DCN) rooms from this device as a us
 
 # Delete rooms
 
+## Card
+
+**Does:** deletes visited rooms from this device: the room list entry and the local data.
+**Use when:** a script, test or agent should clean up old rooms.
+
+**Run:**
+1. Open a room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
+2. Delete: `await deleteRoom(page, ['chat-old-room'])` from `scripts/delete-room.mjs`.
+
+**Expect:** `{ deleted }`, the rooms that were deleted.
+
+**Note:** only this device. Other users keep the room. The skill rejects the active room and unknown rooms. The room's files go too, except pinned files and files used in another room.
+
+**Test:** `DCN_URL=http://localhost:4200 DCN_REPO=<website checkout> node --test dcn-user-delete-room/tests/delete-room.test.mjs` → `ℹ fail 0`.
+**More:** the details below.
+
+## Details
+
 | | |
 |---|---|
 | Dispatch | per room `yjs-unsubscribe-notifications` { room, locationHref }, then `yjs-delete-room` { names } (c-rooms removes them from `chat-rooms`, deletes their IndexedDB), then `yjs-request-notifications`, on `chat-m-rooms` (`molecules/Rooms.js:576`) |

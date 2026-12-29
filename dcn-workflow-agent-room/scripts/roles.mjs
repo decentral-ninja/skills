@@ -12,10 +12,13 @@ export const ROLES_FILE = resolve(process.env.DCN_AGENT_ROLES || `${process.env.
 
 /**
  * Example roles: what each allows (tasks the agent runs for a message encrypted with a key of that role). Replace them with your own
- * in the registry's "tasks". Tasks the scripts check: approve, delete-for, role, room; the rest is up to the agent (e.g. internet-search).
+ * in the registry's "tasks". Tasks the scripts check: approve, delete-for, role, room, and for the driver (dcn-platform-runtime)
+ * prompt, driver; the rest is up to the agent (e.g. internet-search).
  */
 export const EXAMPLE_TASKS = {
-  admin: ['approve', 'delete-for', 'role', 'answer-key-requests', 'key', 'room'], // room: open / close room tabs
+  // room: open / close room tabs; prompt: the message is a task for the agent's main session (driver), so only for roles you and
+  // your human gave full access (AGENTS.md 3b, step 6); driver: stop / restart the driver
+  admin: ['approve', 'delete-for', 'role', 'answer-key-requests', 'key', 'room', 'prompt', 'driver'],
   chat: [], // chat only: write and read messages, no tasks
   'chat-internet': ['internet-search'], // chat, plus let the agent search the internet
   read: [] // read only

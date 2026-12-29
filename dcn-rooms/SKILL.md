@@ -1,11 +1,32 @@
 ---
 name: dcn-rooms
-description: decentral.ninja (DCN) room list in localStorage. c-rooms (storage key chat-rooms, yjs-get-rooms, yjs-get-active-room, yjs-get-specific-room, yjs-merge-active-room, yjs-merge-unique-active-room, yjs-merge-room, yjs-delete-room, yjs-deleted-room, room object fields entered / enteredProviders / messagesTimestamps / providers / keyPair / defaultKey / randomNickname / aka / scrollEl). Use for the list of known rooms, data saved per room, or deleting a room in DCN.
+description: decentral.ninja (DCN) room list in localStorage. c-rooms (chat-rooms, yjs-get-rooms, yjs-get-active-room, yjs-merge-active-room, yjs-merge-room, yjs-delete-room; per room: providers, keyPair, defaultKey, aka) and the rooms dialog. Use for known rooms, data saved per room, or deleting a room.
 metadata:
   dcn-version: 2.5.14
 ---
 
 # DCN rooms: c-rooms
+
+## Card
+
+**Does:** documents DCN's room list: the controller `c-rooms` (every visited room, in `localStorage` `chat-rooms`) and the room views.
+**Use when:** you change or need to understand known rooms, the data saved per room, or deleting a room.
+
+**Find:**
+- Room list, room object fields, read and merge events: `references/c-rooms.md`.
+- Rooms dialog (enter, list, share, aka, delete): `references/chat-m-rooms.md`.
+- Title, name, aka dialog: `references/chat-a-room-title.md`, `references/chat-a-room-name.md`, `references/chat-m-room-name-aka-dialog.md`.
+
+**Key facts:**
+- Only `c-rooms` touches `chat-rooms`. Everyone else uses the `yjs-*-room(s)` events.
+- The default key and the room's key pair are saved per room.
+- Room names are secret: a room name is the access to the room.
+
+**Do it as a user:** `dcn-user-enter-room`, `dcn-user-delete-room`, `dcn-user-set-room-aka`.
+**Check:** claims against the code.
+**More:** the details below.
+
+## Details
 
 | Tag | Where | Does | Reference |
 |---|---|---|---|
