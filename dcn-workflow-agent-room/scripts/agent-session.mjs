@@ -14,7 +14,7 @@
 // inbox/done.
 //   { "action": "post", "files": ["/abs/a.md", …] }                      one chat-add message per file (Markdown as text;
 //                                                                        encrypted with the room default key if there is one)
-//   { "action": "upload", "items": [{ "file": "/abs/a.jpg", "text": "caption" }, …], "encrypt": true? }
+//   { "action": "upload", "items": [{ "file": "/abs/a.jpg", "text": "caption" }, …], "encrypt": true?, "clearProgress": true? }
 //                                                                        one chat-input-upload per file (encrypt: room default key)
 //   { "action": "key", "context": "admin" }                           generate a key and make it the room default key,
 //                                                                        named "<nickname>-<context>", e.g. "🤖{AI}-Agent-admin"
@@ -164,7 +164,9 @@ async function openRoom (name, url) {
         log('posted:', file)
       }
     },
-    async upload ({ items, encrypt = false }) {
+    // clearProgress: the upload is the turn's answer (like reply): drop later progress, delete the live one after the last item
+    async upload ({ items, encrypt = false, clearProgress = false, at = Date.now() }) {
+      if (clearProgress) progressClearedAt = Math.max(progressClearedAt, at)
       for (const { file, text = '' } of items) {
         const input = { base64: readFileSync(file).toString('base64'), name: basename(file) }
         await page.locator('chat-a-input').evaluate((el, { input, text, encrypt }) => {
@@ -186,6 +188,10 @@ async function openRoom (name, url) {
         }, { input, text, encrypt })
         await waitForMessage(text || input.name)
         log(encrypt ? 'uploaded encrypted (seeding while the session runs):' : 'uploaded (seeding while the session runs):', file)
+      }
+      if (clearProgress) {
+        for (const [roomName, live] of progress) await rooms.get(roomName)?.actions['delete-ts']({ timestamps: [live.timestamp] })
+        progress.clear()
       }
     },
     async 'rename-key' ({ epoch, context }) {

@@ -1,6 +1,6 @@
 // Test for the agent-room workflow: the agent session (scripts/agent-session.mjs, own process and profile) next to a human user in a
 // local DCN. Hear, reply, one progress message, key offer + window, role command, permission approval (reply, next plain answer,
-// deny), rooms command.
+// deny), rooms command, upload as the answer (clearProgress).
 // usage: DCN_URL=http://localhost:4200 DCN_REPO=/path/to/website node --test dcn-workflow-agent-room/tests/
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -152,6 +152,15 @@ test('agent room: hear, reply, progress, keys, roles, approval, rooms', { timeou
   // after the answer, older progress commands are skipped
   await command({ action: 'progress', text: 'too late', at: Date.now() - 60000 })
   assert.match(readFileSync(log(), 'utf8'), /progress skipped: turn already answered/)
+
+  // upload as the turn's answer: clearProgress removes the live progress after the upload, like a reply
+  await command({ action: 'progress', text: 'packing the file', at: Date.now() })
+  await waitForMessage(human.page, { text: '⏳ packing the file' })
+  const packing = (await live(human.page)).find(m => m.text === '⏳ packing the file')
+  writeFileSync(join(dir, 'answer.txt'), 'the file answer')
+  await command({ action: 'upload', items: [{ file: join(dir, 'answer.txt'), text: 'the upload answer' }], clearProgress: true, at: Date.now() })
+  await waitForMessage(human.page, { text: 'the upload answer' })
+  await human.page.locator(`m-chat chat-m-message[timestamp="t_${packing.timestamp}"]`).waitFor({ state: 'detached', timeout: 30000 })
 
   assert.equal((await readMessages(human.page)).filter(m => m.text?.startsWith('🚪 rooms')).length, 1)
   assert.deepEqual([...human.errors, ...human2.errors], [])
