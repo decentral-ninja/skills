@@ -133,3 +133,12 @@ After reading, a second rule applies (as today): every value a consumer puts bac
    2. **Output escaping:** every sink (`innerHTML`, `insertAdjacentHTML`, `this.html`, values in attributes of HTML strings) that gets data from a template, the CRDT or the URL escapes it there. List the ones that don't.
    3. **Trusted Types policy:** `srcdoc` in all 5 regex copies; `xss-roundtrip.mjs` all true; `xss-test.mjs regex` and `native` green.
 7. Write the result into `worklog.md`, mark done in `todo.md`, add a security note to the skills (`dcn-core`: section on templates and escaping).
+
+## 2026-12-30: purify regex bypass → hardening D (strict CSP), no DOMPurify
+
+- **Found:** the Trusted Types policy regex (and `htmlPurify`) can be bypassed (stray quotes, strip-and-join, raw-text context switches; `~/tools/tmp/shadow-review/probe-purify-diff.mjs`). It matters only on WebKit and in browsers without Trusted Types (iOS 17).
+- **Reach, re-checked:** none proven. Message text is light-escaped before any sink (`Message.js:541`, since `c0ecc4e`), and every other peer sink escapes. `~/tools/tmp/xss-fix/probe-message-text.mjs`: markup renders as text, 0 handler hits. First rated severe by mistake (old learnings not read, no e2e proof): see `maintenance.md` → Rating XSS.
+- **Options compared** (`~/tools/tmp/shadow-review/xss-options-2026-12-30.html`): A escape + regex v2, B DOMPurify, C A + B, D A + strict CSP, E C + D.
+- **Decision (maintainer): D as hardening, live in website 6.0.0.** Meta CSP `script-src 'self' 'unsafe-eval' blob:;object-src blob:;base-uri 'none'`, the inline module moved into `index.js`. In every browser no handler / inline script / `javascript:` runs, even if markup slips through, with 0 ms cost and no dependency. Regex v2 stays as the markup filter.
+- **E (DOMPurify) not now:** only if it becomes essential, meaning a probe gets through to the origin despite escaping + CSP. D already blocks script; DOMPurify would only add markup hygiene (phishing markup, forms, CSS) on non-native browsers, at the price of 13 KB plus update duty plus a refactor. Never say never: maintenance M14 keeps it as an option.
+- **Costs of D:** uploaded html in `blob:` frames runs no inline script (the frames inherit the CSP; the 8b `sandbox.html` path restores that). `<embed>` (.pdf / .txt) needs `object-src blob:`.

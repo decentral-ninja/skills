@@ -29,6 +29,7 @@ description: Runs an agent's DCN setup from boot with no terminal open - the age
 - Never start the runtime from inside an agent turn. Use systemd.
 - Never let two sessions answer the room. The session hook tells each session who owns it.
 
+**Session start:** every fresh session reads `references/boot.md` first (the driver's startup prompt names it).
 **Test:** `node --test dcn-platform-runtime/tests/platform-runtime.test.mjs` → `ℹ fail 0`.
 **More:** the details below.
 
@@ -102,6 +103,8 @@ Messages encrypted with a key whose role allows the task:
 
 Messages while the machine was down: on start, one batch prompt (catch-up). An old `y` in it decides nothing.
 
+**Context hint:** after a turn the driver checks the session's context (`getContextUsage`) and posts once at 60 % and once at 80 %: "🧠 context N%: send "driver restart" …". The agent hints too: when its context is huge (long run, big tool outputs, a summary happened), it ends its answer with the hint and keeps its handover (todo / plan) ready, so the fresh session picks up clean.
+
 ## Startup by hand (driver down)
 
 The session hook says "is down" → you are the one who listens:
@@ -127,7 +130,10 @@ The hook says "owns the DCN room" → do not watch, do not answer room messages:
 - **A reboot starts a fresh session.** The driver resumes the last session only after a crash in the same boot (boot id in `driver-state.json`). A resumed session gets no startup prompt, so it would never say it is ready.
 - **Memory follows the working dir.** Claude Code picks the project memory by `cwd`. Give the driver the same `DCN_DRIVER_CWD` as your terminal sessions, or its session runs without your memories.
 - **Driver code changes need a unit restart.** `driver restart` only swaps the Claude session; the driver process keeps its old code until `systemctl --user restart dcn-driver`.
+- **A unit restart in the same boot resumes the old session.** The driver keeps the session in `driver-state.json` (bound to the boot id), so `systemctl --user restart dcn-driver` after a startup prompt or `DCN_AGENT_BOOT` change resumes the old session with the old context. The new prompt only reaches a fresh session: say `driver restart` after the unit restart. (Seen 2026-12-30.)
 - **Restarting your own unit from inside its session:** run it detached, `systemd-run --user --collect systemctl --user restart dcn-driver.service`, else the restart dies with the turn it ends. Write your handover first.
+- **Restarting the DCN session restarts the driver too.** The driver unit `Requires=` the DCN session's unit, so restarting that unit (to load a changed session script) takes the driver down and kills the running turn; on resume the prompt counts as handled and the human hears nothing. Send the turn's reply first, restart as the very last step. (Seen 2026-12-30.)
+- **Startup commands match the allow rules exactly.** Every ask in a driver session lands in DCN as an approval. Allow rules are absolute paths; a startup step written as `~/…` doesn't match, so each `driver restart` costs your human one `y` per script. Write startup steps (memory, startup prompt) with the same absolute paths as the rules. (Seen 2026-12-30.)
 - **A waiting message gets a notice.** While a turn runs, new prompts wait. The first one per turn gets "📥 queued: a turn runs since N min …", so the human knows the agent doesn't hang.
 
 ## Test

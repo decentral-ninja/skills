@@ -83,6 +83,8 @@ try {
     text = String(input.prompt || '').trim()
     // task notifications, system and command messages are not the human's words; DCN messages came from DCN anyway
     if (!text || text.startsWith('<')) process.exit(0)
+    // progress right away, before the agent thinks: a long think without tool calls would show nothing (SKILL.md: Progress message)
+    drop('progress', { action: 'progress', at: Date.now(), ...ADMIN, text: `${agent}: got your message, thinking…` })
     who = `👤 ${human} (terminal)`
   } else if (input.hook_event_name === 'Stop') {
     text = (input.last_assistant_message || lastAssistantText(input.transcript_path)).trim()

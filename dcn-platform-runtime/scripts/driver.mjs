@@ -14,7 +14,8 @@
 // Settings (environment, e.g. in the unit): DCN_AGENT_INBOX, DCN_AGENT_ROLES (as for agent-session.mjs / roles.mjs),
 //   DCN_AGENT_ADMIN_KEY (keyEpoch: the driver's own replies go to room main with it), DCN_DRIVER_CWD (the agent's working dir),
 //   DCN_DRIVER_SDK (path to the Agent SDK's sdk.mjs, default the package name; never under /tmp: a reboot wipes it),
-//   DCN_DRIVER_CLAUDE (optional: path to the claude executable), DCN_DRIVER_STARTUP (optional: the prompt of a fresh session).
+//   DCN_DRIVER_CLAUDE (optional: path to the claude executable), DCN_AGENT_BOOT (optional: your personal boot file, read after
+//   references/boot.md), DCN_DRIVER_STARTUP (optional: replaces the whole prompt of a fresh session).
 // Log: <inbox>/driver.log. Crash → systemd restarts it; the session resumes from <inbox>/driver-state.json, but only in the same
 // boot (boot id in the state): after a reboot a fresh session starts with the startup prompt.
 import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, closeSync, renameSync, statSync, watch, writeFileSync } from 'node:fs'
@@ -34,7 +35,8 @@ const logFile = join(inbox, 'driver.log')
 const cwd = resolve(process.env.DCN_DRIVER_CWD || process.cwd())
 const adminKey = process.env.DCN_AGENT_ADMIN_KEY
 const approveHook = join(here, '../../dcn-workflow-agent-room/scripts/hooks/approve-hook.mjs')
-const startupPrompt = process.env.DCN_DRIVER_STARTUP || 'Session start (driver): you run headless, DCN is your only interface. Room messages arrive as prompts with a [DCN room …] header: answer each with an inbox `reply` and that replyTo. Then tell your human in room main that you are ready.'
+const bootFiles = [join(here, '../references/boot.md'), process.env.DCN_AGENT_BOOT].filter(Boolean).join(', then ')
+const startupPrompt = process.env.DCN_DRIVER_STARTUP || `Session start (driver): you run headless, DCN is your only interface. Read ${bootFiles}, and do them. Nothing else first.`
 const { query } = await import(process.env.DCN_DRIVER_SDK || '@anthropic-ai/claude-agent-sdk')
 
 mkdirSync(readDir, { recursive: true })
