@@ -18,6 +18,8 @@ Learned while probing security and robustness bugs (2026-12, `probes/`). A probe
 
 - **Dispatch on `self.Environment.activeRoute`** (or from a view below it), never on `document.body`. The controllers listen on their `globalEventTarget` = `activeRoute`, a child of `body`: an event dispatched on `body` never reaches them, and the probe silently tests nothing. Always include a control case that must react (e.g. "subscribe on load happened"), so a dead dispatch shows as a failed control.
 
+- **Keys arriving late:** a probe of a view that depends on a key (key status, decrypt, file key) also covers a key that arrives after the render (`yjs-new-key`, `yjs-received-key`, a key answer), not only keys present at load. Those paths set state differently (2026-12-30: `Message.js` stored a plain key container there instead of a Promise, so `KeyStatus.js` threw `.then is not a function`; found by `agent-room.test.mjs`, missed by the load-only probe).
+
 ## Find promises that never settle
 
 DCN asks by event: `new Promise(resolve => el.dispatchEvent(new CustomEvent(name, { detail: { resolve, … } })))`. A listener that throws, returns early or is missing leaves the caller waiting forever, and a queue that waits on it blocks every later call.
