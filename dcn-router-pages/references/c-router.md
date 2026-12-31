@@ -70,8 +70,4 @@ Navigate by:
 | `answer` | `pre-route` | Right before rendering. `Environment.js` listens on `document` and sets `Environment.activeRoute` and `Environment.router` | `PreRouteEventDetail` `{ component }` |
 | `answer` | `route` | After routing | `RouteEventDetail` `{ info }`: Promise of `{ route, location, rendered, transition }` or a `TypeError` |
 
-Rendering uses the View Transitions API if available. A failed import gets a fresh `?<timestamp>` on the path, so the next try refetches (e.g. after being offline).
-
-**Mismatches / TODOs in the code**
-
-- `document.startViewTransition` (`Router.js:277`): nobody catches the transition's `ready` / `finished` promises, so overlapping route renders log an unhandled "Transition was skipped. New ViewTransition started" (Chromium, every `files-html.mjs` run on 5.0.0). Console noise only.
+Rendering uses the View Transitions API if available (`Router.js:277`). A newer route skips a running transition: its `ready` rejects and is caught (`:279`), the render still runs. Test: `tests/skipped-transition.test.mjs`. A failed import gets a fresh `?<timestamp>` on the path, so the next try refetches (e.g. after being offline).

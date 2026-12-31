@@ -41,7 +41,7 @@ DCN asks by event: `new Promise(resolve => el.dispatchEvent(new CustomEvent(name
 
 - **Push**: headless Chromium has no push service. `addInitScript` replaces `navigator.serviceWorker` with `{ register: async () => registration, ready: Promise.resolve(registration), addEventListener () {}, … }`, where `registration.pushManager.getSubscription/subscribe` return a fake subscription (`endpoint`, `toJSON()`) and `registration.active.postMessage` records the messages to the worker. Override `Notification.permission` with a getter for a "permission granted earlier" user.
 - **No service worker support**: `addInitScript(() => Object.defineProperty(Navigator.prototype, 'serviceWorker', { get: () => undefined, configurable: true }))`. Unlike `serviceWorkers: 'block'` (registration fails, `navigator.serviceWorker` still exists), the code takes its "no service worker" branch.
-- **Broken IntersectionObserver**: `addInitScript` replaces `IntersectionObserver` with one that never calls back (silent) or throws in the constructor (throw), to test lazy loading fallbacks.
+- **Broken IntersectionObserver**: `addInitScript` replaces `IntersectionObserver` with one that never calls back (silent) or throws in the constructor (throw), to test lazy loading fallbacks. To break only one element, gate `observe()` on a flag set right before the action (`dcn-chat/tests/own-send-unpacks.test.mjs`: history renders normally, only the new message's tag is never observed).
 
 ## Count what the code does
 
@@ -57,6 +57,7 @@ Run the real worker file in a Node `vm` context: stub `self` (= the context), `a
 ## Measure cost
 
 - **Main-thread cost**: `new PerformanceObserver(list => …).observe({ type: 'longtask', buffered: true })` in an init script; report the longest task during first render. Compare old vs fix with the same history size (e.g. `HISTORY=800` messages). Chromium only.
+- **Close the boot nickname modal first**: a fresh profile opens the nickname dialog as a modal at boot (`Users.js:352` renders it `open`, `Dialog.js:116` → `show-modal`). While it is open the whole document is inert, so every other modal and restyle measures as cheap. Close it before any style or dialog measurement, or the numbers are fake.
 
 ## Reading results
 
