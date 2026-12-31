@@ -310,8 +310,9 @@ async function openRoom (name, url) {
         }
       })
       if (newer) return log('progress skipped: newer one queued')
-      // replace in one go (delete and add follow each other directly, no flicker): chat-add the new one, and in the
-      // same yjs-chat-update listener that sees it land, chat-delete the old one; no round trip to node in between
+      // replace in one go (delete and add follow each other directly): chat-delete the old one, then chat-add the new one in the same
+      // call, so the new one drops into the freed slot (add first paints it below the old one, then the list jumps when the old one
+      // goes); the listener only waits for the new one to land
       const sent = await page.locator('chat-a-input').evaluate((el, { text, encrypt, old }) => new Promise((resolve, reject) => {
         const globalEventTarget = self.Environment?.activeRoute || document.body
         const sentAt = Date.now()
@@ -321,11 +322,11 @@ async function openRoom (name, url) {
           if (!textObj) return
           globalEventTarget.removeEventListener('yjs-chat-update', listener)
           clearTimeout(timer)
-          if (old) el.dispatchEvent(new CustomEvent('chat-delete', { detail: { timestamp: old.timestamp, uid: old.uid }, bubbles: true, cancelable: true, composed: true }))
           resolve({ timestamp: textObj.timestamp, uid: textObj.uid })
         }
         const timer = setTimeout(() => { globalEventTarget.removeEventListener('yjs-chat-update', listener); reject(new Error('progress: not added within 30 s')) }, 30000)
         globalEventTarget.addEventListener('yjs-chat-update', listener)
+        if (old) el.dispatchEvent(new CustomEvent('chat-delete', { detail: { timestamp: old.timestamp, uid: old.uid }, bubbles: true, cancelable: true, composed: true }))
         el.dispatchEvent(new CustomEvent('chat-add', {
           // no push notification for a progress message (controllers/Chat.js:149)
           detail: { input: { value: text }, noDeleteAnimation: true, sendNotifications: false, ...(encrypt ? { encrypt } : {}) },

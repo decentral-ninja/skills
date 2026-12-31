@@ -7,7 +7,7 @@
 
 **Run:**
 1. Run the one start command of your personal boot file. It starts what is needed and prints the messages since your last answer.
-2. Answer the open ones first. Trace each `replyTo` (below). Context missing → read back in the chat until clear. The room is also your handover and memory.
+2. Answer the open ones first. Trace each `replyTo` (below). Context missing → read back in the chat until clear.
 3. Say in room `main` that you are ready, in one short message.
 4. Pick up the NOW block of your personal boot file.
 
@@ -30,6 +30,7 @@
 - Read files with your file-read tool (offset, limit), not `cat` / `head` / `sed` / `grep` in a shell: a shell read outside the allow rules asks.
 - Big files (logs, `new.jsonl`): Read with offset and limit, always both. Without a limit the read tool refuses files over its size cap.
 - A new script needs an allow rule first. Propose the exact rule to your human, don't run it before.
+- Tests and probes that need env (`DCN_URL`, `DCN_REPO`, `DCN_DEBUG`, …) run through your personal wrapper script (one fixed allow rule; it sets and checks the env), never as `ENV=… node …`: an env prefix gets no safe allow rule and asks every time.
 
 **Show things (layout, `dcn-user-send-message` → Text layout):**
 - DCN shows plain text: Markdown, tables, indents stay raw or collapse. Line breaks work.
@@ -37,6 +38,8 @@
 - Short text = plain text. Documents = an uploaded `.html`. Code: up to 4 files one upload each (original name, repo path as text), 5 or more one zip.
 
 **From DCN:** `stop` ends the turn and drops waiting messages. `driver restart` = a fresh session. Hint your human to say it when your context is big.
-**Handover (before `driver restart`, or when the context is big):** rewrite the NOW block (goal, state, next step, open question, max 10 lines). History → a log file. Learnings → the skill they belong to.
+**The chat is your memory.** The room keeps every message with its timestamp, and your own messages carry your key: they are a verified record of what you did, found and decided, and what your human answered. Don't keep a second copy. Write it once in the chat (results, decisions, findings), and refer to it by message timestamp (`t_<timestamp>`). To remember, read back in the chat. Files only for what the chat can't hold: code, test output, the NOW block.
+**Memory messages:** start with 🧠. Only for agents → card style (short, facts, paths, timestamps, no prose). Also for your human → prose. A 🧠 message is not garbage: a room clean keeps it (`keep: ["🧠"]`). Delete it only when your human decides, or when you see it is obsolete (superseded, task closed): then say so in the chat first.
+**Handover (before `driver restart`, or when the context is big):** rewrite the NOW block (goal, state, next step, open question, max 10 lines), with message timestamps instead of retold history. Learnings → the skill they belong to.
 **Details on demand only:** `AGENTS.md`, `dcn-workflow-agent-room` (room, inbox, keys, roles), `dcn-playwright` (scripts, tests), `dcn-core` (the code).
 **Never:** start without this card. Never answer a message you have not traced.

@@ -26,6 +26,7 @@ metadata:
 **Never:** serve anything else on the DCN web's origin. An IPFS path gateway shares its origin with every CID, so any page there reads DCN's keys (AGENTS.md section 1, rule 1).
 **Do it as a user:** `dcn-user-upload-files`, `dcn-user-download-files`, `dcn-user-file-actions`.
 **Check:** claims against the code.
+**Test:** `tests/error-reset.test.mjs` (errors heal in the view, no client reset), `tests/stream-iterator.test.mjs` (`?render` + decrypt iterator), `tests/files-fast.test.mjs` (render time per gateway behavior, IPFS fallback). Local providers only, `DCN_ONLY=<key>` runs one case.
 **More:** the details below.
 
 ## Details

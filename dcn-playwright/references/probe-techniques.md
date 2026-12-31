@@ -33,12 +33,22 @@ DCN asks by event: `new Promise(resolve => el.dispatchEvent(new CustomEvent(name
 
 - **Force a resync**: `context.routeWebSocket(/^ws:\/\/(localhost|127\.0\.0\.1):\d+/, ws => { const server = ws.connectToServer(); ws.onMessage(m => server.send(m)); server.onMessage(m => { if (!hold) ws.send(m) }) })`. Set `hold = true` during the remote change, then `hold = false` and `ws.close()`: y-websocket reconnects and gets every missed change in ONE sync update. `context.setOffline(true)` does not cut an open WebSocket.
 - **Catch server endpoints**: `context.route(new RegExp('^' + origin + '/(un)?subscribe$'), route => { record(route.request().postData()); route.fulfill({ status: 200, body: 'ok' }) })` records what the page sends without a real server behind it.
+- **IPFS gateways without a public host**: `context.route(url => url.hostname !== 'localhost' && /^\/(ipfs|api\/v0)\//.test(url.pathname), …)` per user context. Modes: `route.abort('connectionrefused')` (refuse fast), 404 (fast, no content), keep the route unanswered (hangs like an uncached lookup), or serve: answer `/api/v0/add` with the real cid (multipart body, cid computed in the page) and serve `cat` / ranges from a Map. Answer `OPTIONS` with CORS 204 first.
+- **Hard reload (Shift+F5)**: `cdp.send('Page.reload', { ignoreCache: true })` on a CDP session, with `page.waitForEvent('load')` set up before the call (else the next `evaluate` hits the navigation). The page comes up not controlled by the service worker (`navigator.serviceWorker.controller === null`).
 - **Evil peers / gateways**: a local HTTP server that answers like the attacker would (wrong file for a cid, a file list pointing at another torrent). Compute real content ids in the page (the bundled unixfs importer, `cidVersion: 0, rawLeaves: false`), so a fix that verifies content gets a fair test, not one that rejects everything.
 
 ## Fake browser features headless lacks
 
 - **Push**: headless Chromium has no push service. `addInitScript` replaces `navigator.serviceWorker` with `{ register: async () => registration, ready: Promise.resolve(registration), addEventListener () {}, … }`, where `registration.pushManager.getSubscription/subscribe` return a fake subscription (`endpoint`, `toJSON()`) and `registration.active.postMessage` records the messages to the worker. Override `Notification.permission` with a getter for a "permission granted earlier" user.
+- **No service worker support**: `addInitScript(() => Object.defineProperty(Navigator.prototype, 'serviceWorker', { get: () => undefined, configurable: true }))`. Unlike `serviceWorkers: 'block'` (registration fails, `navigator.serviceWorker` still exists), the code takes its "no service worker" branch.
 - **Broken IntersectionObserver**: `addInitScript` replaces `IntersectionObserver` with one that never calls back (silent) or throws in the constructor (throw), to test lazy loading fallbacks.
+
+## Count what the code does
+
+- **Count calls**: wrap the method on the live element (`const reset = controller.reset.bind(controller); controller.reset = (...args) => { calls++; return reset(...args) }`), and count events with capture listeners on `window`. Together they show both "asked for" and "really ran" (e.g. `reset` called, `webtorrent-did-reset` not fired because `checkIfStalled` skipped it).
+- **Listener leaks**: `emitter.listenerCount(name)` on a WebTorrent torrent before and after N re-renders. Compare with the start value, not with 1: the library and other components add their own listeners.
+- **Cause errors the real way**: an `error` event on the rendered element (`img.dispatchEvent(new Event('error'))`, what the browser fires), `torrent._destroy(new Error(…))` (webtorrent's own error path: peers removed, then `error`, then `close`). `torrent.emit('error')` skips the destroy and gives other values (e.g. `numPeers`).
+- **Measure before you fix**: run the same test on the checkout and with the fix (`DCN_OVERRIDES`), log one JSON line per test with the counts. A suspicion the baseline numbers don't show (e.g. a reset cascade) is dropped, not fixed.
 
 ## Test the service worker itself
 
@@ -51,5 +61,7 @@ Run the real worker file in a Node `vm` context: stub `self` (= the context), `a
 ## Reading results
 
 - Print one `ok` / `FAIL` line per check and a final `RESULT:` line; a probe exits normally either way (it documents, CI decides).
+- A `node:test` file with several slow cases: `const only = key => ({ skip: !!process.env.DCN_ONLY && process.env.DCN_ONLY !== key })` on each test, so `DCN_ONLY=<key>` runs one. List the keys in the header.
+- When a probe becomes a test: drop the baseline / fix switch (`DCN_OVERRIDES` branches), make every check unconditional, and keep the JSON log line.
 - Note which engine ran. Run Chromium and Firefox for anything in the page; the Node vm part is engine free.
 - Say what a probe does not cover (e.g. "worker checked in a vm, never against a real push service").

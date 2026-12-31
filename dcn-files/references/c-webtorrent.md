@@ -46,8 +46,7 @@ Runs one WebTorrent client: adds (downloads) and seeds torrents, streams files t
 | `user` | `webtorrent-reset` | `globalEventTarget` | `checkIfStalled?` | Destroys and restarts the client after `client-reset-delay`. Re-adds torrents with `resetResume` or `pinned`, as `magnetURI` + `&cid=` + the magnet's `&tri=` gateways. `checkIfStalled`: skip if any torrent is still moving data | `webtorrent-did-reset` |
 | `user` | `webtorrent-pause` | `globalEventTarget` | `torrent`, `pause`, `resolve?` | Pauses / resumes, saved. Resuming a finished torrent with a `cid` sends `ipfs-seed` | `resolve(container)` once saved (`:391`, `:394`) |
 | `user` | `webtorrent-pin` | `globalEventTarget` | `torrent`, `pinned`, `resolve?` | Pins / unpins, saved. Pinned torrents survive cleanup and resets, and are resumed on start | `resolve(container)` once saved (`:413`, `:419`) |
-| `user` | `webtorrent-view-is-stalled` | `globalEventTarget` | `torrent`, … | Only for a torrent that is not done, not paused and has a `cid`: `ipfs-cat`, then seeds the files it got; if not all files came back, reset (`Webtorrent.js:443`). Without a `cid` nothing happens | none |
-| `user` | `webtorrent-view-file-error` / `webtorrent-view-torrent-error` | `globalEventTarget` | `torrentId` | Reset, once per `torrentId` | none |
+| `user` | `webtorrent-view-is-stalled` | `globalEventTarget` | `torrent`, … | Only for a torrent that is not done, not paused and has a `cid`: `ipfs-cat`, then seeds the files it got; if not all files came back and the torrent has peers, reset (`Webtorrent.js:468`: a reset only helps with peers to reconnect to). Without a `cid` nothing happens | none |
 | `user` | `webtorrent-view-reset-link-click` | `globalEventTarget` | | Every 3rd click: reset. Every 5th: dispatches `hint-reload` | none |
 | `user` | `webtorrent-get-all-torrent-containers` | `globalEventTarget` | `resolve?`, `dispatch?`, `name?` | Reads all OPFS containers (`loadTorrentContainers` in the web worker, `Webtorrent.js:441`). Unfiltered: also `deleted` and `paused` ones, and `{}` for an unreadable file; filter like the start does (`:655`) | `webtorrent-all-torrent-containers` (`WEBTORRENT_CONTAINER[]`) |
 | `dev` | `chat-deleted` | itself (bubbles up from children) | `infoHash` or `timestamp`, `deleted?` | Deletes the torrent's files and its OPFS container, or only removes the matching `added` entry if other messages or rooms still use the torrent. A pinned container keeps its files on `chat-deleted` (message delete, also from peers: only its `added` entry goes); the trash link (`webtorrent-deleted`) deletes it too. A container that can't be added is skipped, the rest are still handled. Adds the torrent first to get a handle (`:505`) | none |
@@ -71,7 +70,7 @@ Runs one WebTorrent client: adds (downloads) and seeds torrents, streams files t
 
 1. `detail.torrentFile`
 2. the `torrentFile` saved in OPFS (unless `destroyOpts` is set)
-3. IPFS via `ipfs-get-torrent-file`, if there is a `cid`. Waits max. 10 s, then goes on and re-adds the torrent when the file arrives later
+3. IPFS via `ipfs-get-torrent-file`, if there is a `cid`. Does not wait (hanging gateways took up to 10 s): the magnet starts at once, peers send the metadata. When IPFS answers later with a torrent file whose infoHash matches and the torrent still has no metadata, it re-adds with `destroyOpts` and answers on `webtorrent-<infoHash>`, so the view renders the new torrent at once (`:276`)
 4. `detail.torrentId` as is
 
 The upload → view flow is in `../SKILL.md`.
@@ -84,7 +83,8 @@ Cleanup: 5 s after a seed or a finished download, if storage use is above the qu
 
 **Mismatches / TODOs in the code**
 
-- **Low severity, accepted by the maintainer:** a torrent file from IPFS (source 3) is used without checking its infoHash against the magnet's `xt` (`Webtorrent.js:275`), see `references/c-ipfs.md`: Mismatches.
+- **Errors:** the only automatic client reset on an error is `client.on('error')` (`:533`). File and torrent errors heal in `v-webtorrent` (`references/v-webtorrent.md`: Errors); the user can still force a reset with the reset link (every 3rd click).
+- **Hard reload (Shift+F5):** the page comes up not controlled by the service worker, but `navigator.serviceWorker.ready` resolves, so `createServer` runs and `streamToServerReadyPromise.done` is true (`:545`–`:549`). Stream URLs then go to the network and 404, every file falls back to blob for the whole page life (videos don't stream). A client reset doesn't take the page back. Probe: `dcn-files/tests/error-reset.test.mjs` (hardreload). Fix idea: check `navigator.serviceWorker.controller` before marking the stream server ready.
 - `tr` works for the uploader too (probes `probes/files/files-tracker.mjs`: uploader and downloader meet over a local tracker without IPFS; `files-cid.mjs`: the downloader's re-seed has the magnet's `cid`; 2026-12-20).
 - Add and seed path match a `tr` exactly against the announce list (trailing slash ignored).
 - Delete with `destroyStore` (`saveTorrentContainer`, `Webtorrent.js:876-882`): `removeEntry` runs outside the per-file lock (`navigator.locks`, `:885`), so a save running at that moment makes it throw and the container stays as a `deleted: true` tombstone instead of going. Same effect for the user (every reader filters `!deleted`), but the OPFS file stays. Minor; seen in `dcn-user-delete-room/tests` (1 of 3 runs, 2026-12-26), which accepts both. Fix idea: `removeEntry` inside the lock.
