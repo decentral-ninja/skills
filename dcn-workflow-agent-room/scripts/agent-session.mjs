@@ -459,7 +459,8 @@ async function openRoom (name, url) {
   }
 
   // key guard: one scan at startup, then on every yjs-chat-update with added messages (c-chat, same target as m-chat)
-  const runGuard = requests => guardKeyRequests(requests).catch(error => log('key guard error:', error.message))
+  let guardQueue = Promise.resolve() // one guard run at a time: overlapping runs answered a request twice
+  const runGuard = requests => (guardQueue = guardQueue.then(() => guardKeyRequests(requests)).catch(error => log('key guard error:', error.message)))
   await page.exposeFunction('agentKeyRequests', requests => runGuard(requests))
   const startTextObjs = await page.locator('m-chat chat-m-message').evaluateAll(els => Promise.all(els.map(el => el.textObj)))
   await runGuard(await page.evaluate(`(${pageFilterOwnKeyRequests})(${JSON.stringify(startTextObjs)})`))

@@ -97,7 +97,8 @@ test('agent room: hear, reply, progress, keys, roles, approval, rooms', { timeou
   await command({ action: 'answer-key-requests', uid: hello.uid, epoch: keyEpoch, minutes: 5 })
   await command({ action: 'key-offer', epoch: keyEpoch, text: 'admin key entry', prompt: 'press request key on the message above' })
   const hint = await waitForMessage(human.page, { text: 'press request key' })
-  await requestKey(human.page, hint.replyTo.timestamp)
+  // two requests back to back into the open window: each arrival starts a guard run and every run sees both (checked at the end)
+  await Promise.all([requestKey(human.page, hint.replyTo.timestamp), requestKey(human.page, hint.replyTo.timestamp)])
   await waitForMessage(human.page, { timestamp: hint.replyTo.timestamp, decrypted: true }, { timeout: 90000 })
 
   // roles: the trusted CLI side links the key to admin (the registry file); a role command from the human's key then works in DCN
@@ -162,6 +163,10 @@ test('agent room: hear, reply, progress, keys, roles, approval, rooms', { timeou
   await waitForMessage(human.page, { text: 'the upload answer' })
   await human.page.locator(`m-chat chat-m-message[timestamp="t_${packing.timestamp}"]`).waitFor({ state: 'detached', timeout: 30000 })
 
-  assert.equal((await readMessages(human.page)).filter(m => m.text?.startsWith('🚪 rooms')).length, 1)
+  const all = await readMessages(human.page)
+  assert.equal(all.filter(m => m.text?.startsWith('🚪 rooms')).length, 1)
+  // key window: each of the 2 key-requests answered exactly once (overlapping guard runs once answered one twice). Counted in the
+  // agent's log: the human's client renders no key-answer and deletes its requests + answers after digesting (molecules/Chat.js:73, :626)
+  assert.equal(readFileSync(log(), 'utf8').match(/→ answered/g)?.length, 2)
   assert.deepEqual([...human.errors, ...human2.errors], [])
 })
