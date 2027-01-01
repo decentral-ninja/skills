@@ -141,7 +141,7 @@ test('re-renders do not stack torrent listeners; one torrent error = one view-to
   assert.ok(allShow(after.views), 'every image shows, the errored one re-added by the view')
 })
 
-test('hard reload (Shift+F5, page not controlled by the service worker): every image still shows', { timeout: 240000, ...only('hardreload') }, async () => {
+test('hard reload (Shift+F5, page not controlled by the service worker): the worker claims it back, every image streams', { timeout: 240000, ...only('hardreload') }, async () => {
   const { alice, bob } = await setup()
   const cdp = await bob.context.newCDPSession(bob.page)
   const loaded = bob.page.waitForEvent('load')
@@ -158,10 +158,12 @@ test('hard reload (Shift+F5, page not controlled by the service worker): every i
       })
     }
   })
-  // known (c-webtorrent.md: Mismatches): the page stays uncontrolled, so every file is a blob; logged, not asserted
+  // c-webtorrent posts 'claim', the root ServiceWorker.js claims (c-webtorrent.md: Lifecycle); before: uncontrolled, blob for the page life
   console.log(JSON.stringify({ test: 'hardreload', ...result }))
   await close(alice, bob)
   assert.ok(allShow(result.views), 'every image shows')
+  assert.ok(result.controlled, 'the service worker claimed the page')
+  assert.ok(result.views.every(view => !view.img.startsWith('blob ')), 'every image streams, no blob fallback')
 })
 
 test('reset link 3x (the user forces a client reset): one reset, no follow-up reset, all images stay', { timeout: 240000, ...only('resetlink') }, async () => {

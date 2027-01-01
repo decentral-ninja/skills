@@ -69,7 +69,7 @@ Test: `tests/error-reset.test.mjs` (file error, listeners, hard reload, reset li
 | `user` | `webtorrent-pause` | Pause checkbox changed (`:140`) | `{ pause, torrent }` |
 | `user` | `webtorrent-pin` | Pin link clicked (`:160`) | `{ pinned, torrent }` |
 | `user` | `webtorrent-deleted` | Trash link clicked (`:220`) | `{ infoHash, deleted: true }` |
-| `user` | `webtorrent-view-is-stalled` | No data for 10 s, with or without peers (without peers only the IPFS fallback can still load it), or no metadata 10 s after one of the first 3 renders (`:865`) | `{ torrent, uid }` |
+| `user` | `webtorrent-view-is-stalled` | No data for 10 s, with or without peers (without peers only the IPFS fallback can still load it), or no metadata 10 s after one of the first 3 renders (`:865`). Data = `torrent.downloaded` grew (`:831`–`:834`): the torrent's `download` event counts every wire byte, so a failed web seed's retry `have` (9 bytes, webconn `RETRY_DELAY` 10 s) must not count; for the same reason the check ignores `downloadSpeed` | `{ torrent, uid }` |
 | `user` | `webtorrent-view-file-error` / `webtorrent-view-torrent-error` | File error (debounced 200 ms) / torrent error (`:81`, `:55`). No listener in this repo: the view heals itself (Errors above) | `{ errorCounter, torrentId, wasStreaming }` / `{ torrentId }` |
 | `ui` | `webtorrent-load` | Every `load` / `canplay` of a rendered file (`:930`) | `{ origEvent, torrentId }` |
 
@@ -96,7 +96,7 @@ Probe for all of them (two users, local tracker + Kubo, OPFS state checked after
 - `destroyOpts: { destroyStore: true }` (`resetTorrent === 'destroyStore'`, `:794`) is never used: no caller passes `'destroyStore'`.
 - The `?torrent-id=` page URL fallback (`:27`) is unused: `v-webtorrent` is only created by `chat-m-message`.
 - The `ErrorCounter` typedef (1 reload, 2–3 reset, 4 link) differs from the code: status = `errorCounter % 4`, 1–2 reset the torrent, 3 renders a link, 0 a plain re-render (`:75`–`:79`).
-- Stall → `ipfs-cat` comes after ~22 s in the "cat only, uploader gone" case, though `stallTimeout` is 10 s (`:47`); cause not analysed (`tests/files-fast.test.mjs` catgone logs the activity).
+- `!torrent.uploadSpeed &&((` (`:865`): missing space before `((`, lint style only.
 - `errorCounter` starts at 1 (`:65`), `webtorrent-did-reset` sets it to 0 (`:265`): after a client reset the first file error is status 0, a plain re-render, not a torrent reset. Minor.
 - `wasStreaming` is only set by the decrypt `iterator` (`:1048`), so it means "stream-decrypted", not "streamed": a plain file through `streamURL` reports `wasStreaming: false`.
 - `chat-m-message` finds magnet links with `/(magnet?:[^\s"']+)/` (`Message.js:698`); the `?` makes the `t` optional (`magne:` matches too).

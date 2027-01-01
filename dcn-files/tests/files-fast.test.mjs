@@ -148,7 +148,7 @@ function watch (page, deadline) {
         mark('torrent')
         if (torrent.metadata) mark('metadata'); else torrent.once('metadata', () => mark('metadata'))
         torrent.once('download', () => mark('firstByte'))
-        // what keeps the view's stall check (lastActivity) awake: the view's activityFunc listens to download, upload, wire
+        // what the torrent emits (download counts wire bytes; the view's stall check only counts growth of torrent.downloaded)
         times.activity = times.activity || []
         for (const name of ['download', 'upload', 'wire']) torrent.on(name, (arg) => { if (times.activity.length < 40) times.activity.push(`${Math.round(performance.now() - t0)} ${name}${name === 'wire' ? ` ${arg?.type}` : name === 'download' ? ` ${arg}` : ''}`) })
       }
@@ -233,6 +233,8 @@ test('cat only, uploader gone: stall → ipfs cat → re-seed renders on the str
   assert.ok(render !== null, `rendered from the ipfs cat re-seed (${JSON.stringify(result.times)})`)
   // the re-render after the re-seed needs its own url: a blob src means the stream path was not tested (service worker off)
   assert.ok(!result.imgs.at(-1)?.src.startsWith('blob:'), 'stream path (service worker on), not the blob fallback')
+  // stall after stallTimeout 10 s + one 2 s check (~12.4 s); ~22 s = a failed web seed's retry 'have' counted as data (v-webtorrent.md)
+  assert.ok(render < 15000, `stall fallback within one stall window (${render} ms)`)
 })
 
 test('hang, uploader gone: the ipfs fallback starts without peers', { timeout: 120000, ...only('hanggone') }, async () => {

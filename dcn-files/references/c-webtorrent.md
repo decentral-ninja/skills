@@ -11,7 +11,7 @@
 | Dispatches from | itself |
 | Answers | resolve and/or dispatch, but waits for `torrent.infoHash` first |
 | Needs | `c-ipfs` (`ipfs-get-torrent-file`, `ipfs-add-web-seed`, `ipfs-seed`, `ipfs-cat`), the service worker |
-| Lifecycle | constructor: trackers. connectedCallback: `init()` starts the client and registers the service worker (`sw-url`, default `../../ServiceWorker.js`), then dispatches `webtorrent-ready` and re-adds pinned, not paused, not deleted torrents from OPFS. disconnectedCallback: destroys the client, dispatches `webtorrent-ready` `{ ready: false }` |
+| Lifecycle | constructor: trackers. connectedCallback: `init()` starts the client and registers the service worker (`sw-url`, default `../../ServiceWorker.js`; the app passes the root `ServiceWorker.js`). The stream server counts as ready only once the page is controlled: after a hard reload (Shift+F5) the page posts `'claim'` to the active worker and waits for `controllerchange` (`Webtorrent.js:549`–`:551`). Then it dispatches `webtorrent-ready` and re-adds pinned, not paused, not deleted torrents from OPFS. disconnectedCallback: destroys the client, dispatches `webtorrent-ready` `{ ready: false }` |
 
 Runs one WebTorrent client: adds (downloads) and seeds torrents, streams files through the service worker and keeps torrent metadata in OPFS. Works with `c-ipfs` when a magnet URI has a `cid` search param. Torrents are created with `createdBy: 'decentral-ninja'` and `creationDate: 1`, so the same files always give the same infoHash and CID.
 
@@ -84,7 +84,6 @@ Cleanup: 5 s after a seed or a finished download, if storage use is above the qu
 **Mismatches / TODOs in the code**
 
 - **Errors:** the only automatic client reset on an error is `client.on('error')` (`:533`). File and torrent errors heal in `v-webtorrent` (`references/v-webtorrent.md`: Errors); the user can still force a reset with the reset link (every 3rd click).
-- **Hard reload (Shift+F5):** the page comes up not controlled by the service worker, but `navigator.serviceWorker.ready` resolves, so `createServer` runs and `streamToServerReadyPromise.done` is true (`:545`–`:549`). Stream URLs then go to the network and 404, every file falls back to blob for the whole page life (videos don't stream). A client reset doesn't take the page back. Probe: `dcn-files/tests/error-reset.test.mjs` (hardreload). Fix idea: check `navigator.serviceWorker.controller` before marking the stream server ready.
 - `tr` works for the uploader too (probes `probes/files/files-tracker.mjs`: uploader and downloader meet over a local tracker without IPFS; `files-cid.mjs`: the downloader's re-seed has the magnet's `cid`; 2026-12-20).
 - Add and seed path match a `tr` exactly against the announce list (trailing slash ignored).
 - Delete with `destroyStore` (`saveTorrentContainer`, `Webtorrent.js:876-882`): `removeEntry` runs outside the per-file lock (`navigator.locks`, `:885`), so a save running at that moment makes it throw and the container stays as a `deleted: true` tombstone instead of going. Same effect for the user (every reader filters `!deleted`), but the OPFS file stays. Minor; seen in `dcn-user-delete-room/tests` (1 of 3 runs, 2026-12-26), which accepts both. Fix idea: `removeEntry` inside the lock.
