@@ -4,7 +4,7 @@ Learned while probing security and robustness bugs (2026-12, `probes/`). A probe
 
 ## Isolation
 
-- **Dead proxy**: `launch({ proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1' } })`. Every request to a public host fails, localhost still works. Works in Chromium and Firefox (unlike `--host-resolver-rules`, Chromium only).
+- **Dead proxy**: `launch({ proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1' } })`. Every request to a public host fails, localhost still works. Works in Chromium, Firefox and WebKit (unlike `--host-resolver-rules`, Chromium only).
 - **`serviceWorkers: 'block'`** on the context, when a probe serves patched files: DCN's service worker would otherwise answer from its cache and the patch never loads.
 
 ## Serve a fix without touching the checkout
@@ -42,7 +42,9 @@ DCN asks by event: `new Promise(resolve => el.dispatchEvent(new CustomEvent(name
 
 - **Push**: headless Chromium has no push service. `addInitScript` replaces `navigator.serviceWorker` with `{ register: async () => registration, ready: Promise.resolve(registration), addEventListener () {}, … }`, where `registration.pushManager.getSubscription/subscribe` return a fake subscription (`endpoint`, `toJSON()`) and `registration.active.postMessage` records the messages to the worker. Override `Notification.permission` with a getter for a "permission granted earlier" user.
 - **No service worker support**: `addInitScript(() => Object.defineProperty(Navigator.prototype, 'serviceWorker', { get: () => undefined, configurable: true }))`. Unlike `serviceWorkers: 'block'` (registration fails, `navigator.serviceWorker` still exists), the code takes its "no service worker" branch.
-- **Broken IntersectionObserver**: `addInitScript` replaces `IntersectionObserver` with one that never calls back (silent) or throws in the constructor (throw), to test lazy loading fallbacks. To break only one element, gate `observe()` on a flag set right before the action (`dcn-chat/tests/own-send-unpacks.test.mjs`: history renders normally, only the new message's tag is never observed).
+- **Broken IntersectionObserver**: `addInitScript` replaces `IntersectionObserver` with one that never calls back (silent) or throws in the constructor (throw), to test lazy loading fallbacks. To break only one element, gate `observe()` on a flag set right before the action (`dcn-chat/tests/own-send-unpacks.test.mjs`: history renders normally, only the new message's tag is never observed; once for an own send, once for another user's message on the receiver's page).
+- **Old Safari (< 26, no `FileSystemFileHandle.createWritable`)**: `addInitScript` hides both `FileSystemFileHandle.prototype.createWritable` and `self.FileSystemWritableFileStream`. Hiding only `createWritable` is not enough: the polyfill in `webtorrent.min.js` brings it back, and the probe tests the polyfill instead.
+- **WebKit = Private Browsing for OPFS**: Playwright's WebKit contexts are ephemeral, OPFS calls fail with `UnknownError`. A WebKit run covers Safari's Private Browsing path, not a normal Safari tab.
 
 ## Count what the code does
 
