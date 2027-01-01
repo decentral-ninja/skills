@@ -30,7 +30,7 @@ description: Share files in a decentral.ninja (DCN) room as a user (WebTorrent +
 |---|---|
 | Dispatch | `chat-input-upload` { files, encrypt, text, send, pause, webtorrentTrackers, ipfsTrackers, resolve, callback } on `chat-a-input` (`molecules/dialogs/UploadDialog.js:142`; `atoms/Input.js:70` → `uploadFiles` `:567`) |
 | Listen | `resolve`: the magnet link + text; `callback`: upload states; with `send`: `yjs-chat-update` holds the own message |
-| Result | `{ magnet, infoHash, cid, keyEpoch, timestamp, states }`; `timestamp` `null` without `send` |
+| Result | `{ magnet, infoHash, cid, keyEpoch, timestamp, states }`; `timestamp` `null` without `send`. No result (e.g. `error-encryption`: no OPFS in Private Browsing, `atoms/Input.js:632-639`, `:670-671`) → rejects at once with `no result (states: …)`, the error text included |
 | Options | `encrypt` (default `true`: the room's default key, none = plain; `false`: plain; `'<epoch>'`: that key), `text`, `send` (default `true`), `pause`, `webtorrentTrackers`, `ipfsTrackers`, `timeout` (default 120 s) |
 | Runtimes | Playwright: yes (files as `{ name, type, content }`, sent as base64). Iframe: planned (todo 8b) |
 

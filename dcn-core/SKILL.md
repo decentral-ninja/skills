@@ -205,7 +205,7 @@ Some controllers also set an attribute on `globalEventTarget` as a status flag, 
 ## Event names
 
 - **Per-event attribute:** `c-fetch-*`, `c-crypto`, `c-storage`, `c-router`. Each event name can be renamed by an attribute of the same name, e.g. `<c-crypto crypto-encrypt="my-encrypt">`.
-- **Namespace:** the others use `<namespace><event>`. The namespace comes from the `namespace` attribute. Mixin controllers also take a constructor option `{ namespace }` (option wins over attribute). Defaults: `ipfs-`, `webtorrent-`, `yjs-`. Events of other controllers are mostly dispatched with hard-coded names (e.g. `storage-get`, `yjs-get-room`).
+- **Namespace:** the others use `<namespace><event>`. The namespace comes from the `namespace` attribute. Mixin controllers also take a constructor option `{ namespace }` (option wins over attribute). `c-keys` and `c-rooms` ignore the attribute (plain property, no getter): only the option works there. Defaults: `ipfs-`, `webtorrent-`, `yjs-`. Events of other controllers are mostly dispatched with hard-coded names (e.g. `storage-get`, `yjs-get-room`).
 
 ## Lifecycle
 

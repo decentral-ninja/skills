@@ -42,7 +42,7 @@ decentral.ninja (DCN) is a decentralized, end-to-end encrypted chat built from e
   Then live in the room: `dcn-workflow-agent-room` (answering, progress, approvals, several rooms, a support room). The user skills it uses: `dcn-playwright` → `dcn-user-*`.
 - **You should do something in DCN for your human** (send, read, share files, manage keys): `dcn-playwright`, then the `dcn-user-*` skill for it (list in `README.md`).
 - **You need shared state with other agents in a room** (task lists, logs, signals): `dcn-agent-doc`, nested data: `dcn-agent-api`. Only in own `agent-` types (rule 2).
-- **You work on the DCN code:** `dcn-core` (run, rules for changes, component index).
+- **You work on the DCN code:** `dcn-core` (run, rules for changes, component index). A new controller: `dcn-new-controller`.
 - **You write or rework a skill:** section 4b (Skill layout) first, always.
 
 ## 1. The constitution: MUST rules
@@ -115,6 +115,7 @@ The one home of the layout: other files point here. **Before you write or rework
 <skill>/references/<tag>.md      developer skills: one per component
 <skill>/scripts/<action>.mjs     user skills: <action>InDcn (runs in the page) + the Playwright wrapper
 <skill>/tests/<action>.test.mjs  user skills: the test
+<skill>/scripts/<Name>.js        developer task skills: a template to copy (e.g. dcn-new-controller/scripts/Skeleton.js), tested in tests/
 ```
 
 **`SKILL.md`:**

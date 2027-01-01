@@ -33,6 +33,7 @@ Get them: `git clone https://github.com/decentral-ninja/skills`
 | `dcn-rooms` | `c-rooms` and its views |
 | `dcn-chat` | `c-chat`, `m-chat`, messages, input, dialogs, key request / answer flow |
 | `dcn-layout` | header, body, footer and the shared layout components |
+| `dcn-new-controller` | Task: write a new controller in house style, tested template `scripts/Skeleton.js` |
 
 ## User skills: what a user can do, by event (Playwright, tested)
 

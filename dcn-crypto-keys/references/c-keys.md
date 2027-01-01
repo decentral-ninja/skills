@@ -95,3 +95,4 @@ Errors are answered as `{ error: true, message, … }`.
 
 - `publicKeys` is "not tested nor anywhere implemented yet" (typedef TODO). The check compares `JSON.stringify(publicKey)` with the stored id (`:418`), so the id must be the exact same JSON string (key order). The sample lookup still uses the `KEY` object as `Map` key (`:421`, object identity), so a `publicKeys` entry never gets its sample checked.
 - The whitelist is one list for all rooms, not stored on the room.
+- The `namespace` attribute is ignored. `Keys.js:118-120` sets `this.namespace` as a plain property (no getter / setter on the attribute, unlike `c-users`), so only the constructor option changes the prefix. No DCN markup sets the attribute.

@@ -38,7 +38,7 @@ export function uploadFilesInDcn (input, { files, encrypt = true, text = '', sen
         send,
         webtorrentTrackers,
         ipfsTrackers,
-        callback: (state, detail) => states.push(state + (detail?.cid ? ` ${detail.cid}` : '')),
+        callback: (state, detail) => states.push(state + (detail?.cid ? ` ${detail.cid}` : '') + (detail?.error ? ` ${detail.error}` : '')),
         resolve: promise => Promise.resolve(promise).then(resolve, reject)
       },
       bubbles: true,
@@ -48,7 +48,8 @@ export function uploadFilesInDcn (input, { files, encrypt = true, text = '', sen
   })
   let timer
   return Promise.race([
-    Promise.all([result, message]),
+    // no result (e.g. error-encryption, atoms/Input.js:670-671) = no message will come: don't wait for it
+    Promise.all([result, result.then(resultString => resultString ? message : null)]),
     new Promise((resolve, reject) => (timer = setTimeout(() => reject(new Error(`upload-files: not done within ${timeout} ms (states: ${states.join(', ')})`)), timeout)))
   ]).then(([resultString, timestamp]) => {
     clearTimeout(timer)

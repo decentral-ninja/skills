@@ -80,4 +80,4 @@ Possible bugs (as is, not fixed):
 
 **Mismatches / TODOs in the code**
 
-- None open.
+- The `namespace` attribute is ignored. `Rooms.js:33-34` sets `this.namespace` as a plain property (no getter / setter on the attribute, unlike `c-users`), so only the constructor option changes the prefix. No DCN markup sets the attribute.

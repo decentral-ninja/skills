@@ -65,3 +65,18 @@ test('upload files: unencrypted and encrypted', { timeout: 300000 }, async () =>
   assert.deepEqual(alice.errors.filter(error => error !== 'network error'), [], 'alice page errors')
   assert.deepEqual(bob.errors, [], 'bob page errors')
 })
+
+// no OPFS (Safari Private Browsing, atoms/Input.js:632-639): encryption fails, DCN sends nothing; the skill rejects at once with the state,
+// instead of waiting for a message until its timeout
+test('upload files: encryption error rejects fast', { timeout: 120000 }, async () => {
+  const noOpfs = () => { StorageManager.prototype.getDirectory = () => Promise.reject(new DOMException('no OPFS (test)', 'UnknownError')) }
+  const carol = await dcn.open(randomRoom('upload-error'), { beforeEnter: context => context.addInitScript(noOpfs) })
+  await generateKey(carol.page, { setActiveRoomDefaultKey: true })
+  const startedAt = Date.now()
+  await assert.rejects(
+    uploadFiles(carol.page, [{ name: 'secret.png', type: 'image/png', content: PIXEL }], { encrypt: true, webtorrentTrackers: [dcn.trackerUrl], timeout: 30000 }),
+    /no result \(states: .*error-encryption .*OPFS/
+  )
+  assert.ok(Date.now() - startedAt < 10000, `rejected within 10 s (took ${Date.now() - startedAt} ms)`)
+  await carol.context.close()
+})
