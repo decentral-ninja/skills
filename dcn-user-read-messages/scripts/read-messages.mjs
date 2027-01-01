@@ -74,7 +74,12 @@ export function readMessages (page, options = {}) {
 export function waitForMessageInDcn (node, { match, timeout = 60000 }, read) {
   const globalEventTarget = self.Environment?.activeRoute || document.body
   const events = ['yjs-chat-update', 'yjs-new-key', 'yjs-received-key', 'yjs-nickname']
-  const matches = message => Object.entries(match).every(([key, value]) => key === 'text' ? message.text?.includes(value) : message[key] === value)
+  // text: substring; an object (e.g. replyTo): its given fields equal; anything else: equal
+  const matches = message => Object.entries(match).every(([key, value]) => key === 'text'
+    ? message.text?.includes(value)
+    : value && typeof value === 'object'
+      ? Object.entries(value).every(([field, fieldValue]) => message[key]?.[field] === fieldValue)
+      : message[key] === value)
   return new Promise((resolve, reject) => {
     let done = false
     let running = false
@@ -105,9 +110,10 @@ export function waitForMessageInDcn (node, { match, timeout = 60000 }, read) {
 }
 
 /**
- * Playwright runtime: waits until a message matching `match` (all given fields equal, `text` may be a substring) is in the room.
+ * Playwright runtime: waits until a message matching `match` (all given fields equal, `text` may be a substring, an object such as
+ * `replyTo` matches when its given fields are equal) is in the room.
  * @param {import('playwright').Page} page
- * @param {{ timestamp?: number, uid?: string, text?: string, decrypted?: boolean, nickname?: string }} match
+ * @param {{ timestamp?: number, uid?: string, text?: string, decrypted?: boolean, encrypted?: boolean, nickname?: string, type?: string|null, replyTo?: { timestamp?: number, uid?: string } }} match
  * @param {{ timeout?: number }} [options]
  */
 export function waitForMessage (page, match, { timeout = 60000 } = {}) {

@@ -14,6 +14,7 @@ description: Read the messages of a decentral.ninja (DCN) room as a user, decryp
 1. Open the room: `openRoom` or `openProfile` from `dcn-playwright/scripts/dcn.mjs`.
 2. Read: `const messages = await readMessages(page, { since })` from `scripts/read-messages.mjs`.
 3. Wait for one: `await waitForMessage(page, { uid, text })`. It waits on events, default 60 s.
+4. `text` matches a substring. An object field matches its given fields, e.g. `replyTo: { timestamp }`.
 
 **Expect:** a list of `{ timestamp, uid, nickname, isSelf, type, text, encrypted, decrypted, copied, keyEpoch, replyTo }`.
 

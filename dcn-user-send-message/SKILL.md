@@ -75,6 +75,7 @@ Plain-text style that works (as in Slack, WhatsApp, IRC):
 - Short `label: value` lines, or `·` to join short parts on one line.
 - Links on their own line; replace `<` with `‹` so links stay clickable.
 - Tables, code, long or styled text: upload a formatted `.html` file (`dcn-user-upload-files`) and send one line about it.
+- Several agents behind one user (same nickname): each starts every message with its own face emoji, one that is not a bullet above (e.g. 🌿 and 🔬). It is for the human's eyes only, never trust: anyone can type an emoji.
 
 Example, an agent's permission request:
 

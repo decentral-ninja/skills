@@ -85,6 +85,7 @@ Chains of user skills, event driven, each step gated by the triggering key's rol
 | Skill | Does |
 |---|---|
 | `dcn-workflow-agent-room` | An agent as the human's interface in DCN rooms: answer, progress message, permission approval from the chat, key offers and windows, several rooms, room open / close by key permission |
+| `dcn-workflow-key-exchange` | Owner shares an encrypted secret plus a plain explanation, requester requests the key and reads it; one part per user, the key leaves only if `allow(request)` says so |
 
 ## Platform skills
 

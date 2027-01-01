@@ -30,6 +30,7 @@ description: Runs an agent's DCN setup from boot with no terminal open - the age
 - Never let two sessions answer the room. The session hook tells each session who owns it.
 
 **Session start:** every fresh session reads `references/boot.md` first (the driver's startup prompt names it).
+**Several drivers** (one per topic, rooms shared or not, agent ↔ agent): `references/multi-driver.md`.
 **Test:** `node --test dcn-platform-runtime/tests/platform-runtime.test.mjs` → `ℹ fail 0`.
 **More:** the details below.
 
@@ -135,6 +136,8 @@ The hook says "owns the DCN room" → do not watch, do not answer room messages:
 - **Restarting the DCN session restarts the driver too.** The driver unit `Requires=` the DCN session's unit, so restarting that unit (to load a changed session script) takes the driver down and kills the running turn; on resume the prompt counts as handled and the human hears nothing. Send the turn's reply first, restart as the very last step. (Seen 2026-12-30.)
 - **Startup commands match the allow rules exactly.** Every ask in a driver session lands in DCN as an approval. Allow rules are absolute paths; a startup step written as `~/…` doesn't match, so each `driver restart` costs your human one `y` per script. Write startup steps (memory, startup prompt) with the same absolute paths as the rules. (Seen 2026-12-30.)
 - **A waiting message gets a notice.** While a turn runs, new prompts wait. The first one per turn gets "📥 queued: a turn runs since N min …", so the human knows the agent doesn't hang.
+- **Every unit instance is enabled.** A template instance (`dcn-driver@<name>`) started by hand is not enabled: after a reboot it stays down. `systemctl --user enable` each one, then check it in the reboot test. (Seen 2027-01-01.)
+- **A slow room must not block the inbox.** The DCN session reopens its saved rooms after a restart. Awaiting them before the inbox loop blocked every command for minutes while one room waited on its providers (the human saw "agent offline"). Reopen next to the inbox loop; a command for a room still opening waits, for a room that failed it errors (never falls back to another room); keep failed rooms in the saved list. (Seen 2027-01-01.)
 
 ## Test
 
